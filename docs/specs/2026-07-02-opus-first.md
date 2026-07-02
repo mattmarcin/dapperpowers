@@ -16,6 +16,7 @@ The plugin works fully, with no broken defaults and no stale prose, on an Opus 4
 5. **Implementer self-checks.** Both implementer agents gain: (a) the input-classes heuristic — for every command or instruction you prescribe, name the input classes it must survive; (b) a self-diff-read — before writing the report, re-read your complete diff as a reviewer would, checking what changed semantically against what the brief asked.
 6. **Debug skill.** New fifth skill `skills/debug/SKILL.md` (≤ 80 lines): systematic debugging for when a test fails unexpectedly or a bug resists the first fix — state a falsifiable hypothesis before editing; trace the failure to its origin rather than patching the symptom site; change one variable at a time; verify red-green; after three failed fix attempts, stop and question the architecture or escalate. Wired in: both implementer contracts reference it on unexpected test failure; README's flow table gains its row.
 7. **Version 0.2.0** in `plugin.json` and `marketplace.json`.
+8. **Dispatch titles carry model and effort.** *(Added 2026-07-02, user request.)* The implement skill instructs the orchestrator to put the executing model and effort in every dispatch's short description so the session's agent list is auditable at a glance: implementers `[<model>·<effort>] Task N: <name>`, reviewers `[review <model>·<effort>] Task N`, fix waves `[fix <model>·<effort>]`. Model/effort come from the dispatched agent definition (or `inherit` when that is the definition's value).
 
 ## Non-requirements
 

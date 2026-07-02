@@ -35,7 +35,8 @@
 1. The adjudicate step (per-task loop step 5) contains the four-rule rubric from spec req. 3, verbatim in substance.
 2. A fix re-check requirement exists per spec req. 4 — orchestrator reads the fix diff, names input classes for changed commands/instructions, live-tests the riskiest, before any re-review or fix-wave close — stated once, positioned to govern both per-task fixes (step 6) and the branch-review fix wave.
 3. Both implementer agents carry the input-classes heuristic and the self-diff-read-before-report step (spec req. 5).
-4. Budgets hold: `skills/implement/SKILL.md` ≤ 200; each agent ≤ 60.
+4. The implement skill's dispatch mechanics require the model·effort dispatch-title format of spec req. 8 for implementer, reviewer, and fix-wave dispatches.
+5. Budgets hold: `skills/implement/SKILL.md` ≤ 200; each agent ≤ 60.
 **Tests to cover:** n/a (docs).
 **Verify with:** `wc -l skills/implement/SKILL.md agents/implementer.md agents/implementer-lite.md` → within budgets; grep for "input classes" in both agent files → 2 matches.
 - [ ] implemented, reviewed, complete
