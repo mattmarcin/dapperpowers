@@ -1,0 +1,20 @@
+{
+  "name": "dapperpowers-dev",
+  "description": "Development marketplace for the dapperpowers workflow plugin",
+  "owner": {
+    "name": "Matt Marcin",
+    "email": "m@mattmarcin.com"
+  },
+  "plugins": [
+    {
+      "name": "dapperpowers",
+      "description": "Distilled brainstorm → plan → implement → verify development flow with subagent orchestration",
+      "version": "0.1.0",
+      "source": "./",
+      "author": {
+        "name": "Matt Marcin",
+        "email": "m@mattmarcin.com"
+      }
+    }
+  ]
+}
