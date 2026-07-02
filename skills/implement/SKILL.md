@@ -1,11 +1,11 @@
 ---
 name: implement
-description: Orchestrate plan execution with subagents - a fresh implementer and reviewer per task, fixes via continuation, committed plan checkboxes as the ledger, and a Fable whole-branch review at the end. Use when a dapperpowers plan doc is ready to execute. Its terminal state offers /dapperpowers:verify.
+description: Orchestrate plan execution with subagents - a fresh implementer and reviewer per task, fixes via continuation, committed plan checkboxes as the ledger, and one whole-branch review at xhigh at the end. Use when a dapperpowers plan doc is ready to execute. Its terminal state offers /dapperpowers:verify.
 ---
 
 # Implement
 
-Execute a dapperpowers plan by dispatching a fresh implementer per task, reviewing each task with a fresh Opus reviewer, routing fixes back to the same implementer, and closing with one Fable whole-branch review. **You** — the orchestrating session — adjudicate reviewer findings against the plan; this only works if your session runs on **Fable** (the README documents this prerequisite). You never write task code yourself.
+Execute a dapperpowers plan by dispatching a fresh implementer per task, reviewing each task with a fresh Opus reviewer, routing fixes back to the same implementer, and closing with one whole-branch review at xhigh. **You** — the orchestrating session — adjudicate reviewer findings against the plan; your session should be **the strongest model available to you, run at high effort; Opus 4.8 is the expected default** (the README documents this). You never write task code yourself.
 
 Work from the plan doc in `docs/plans/`. Read it once, in full, before anything else. If none exists, send the user to `/dapperpowers:plan`.
 
@@ -48,7 +48,7 @@ For each unchecked task, in order:
 ## After the last task
 
 1. Build the whole-branch diff: `git log/diff --stat/diff` for `BRANCH_BASE..HEAD` → one file.
-2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (Fable) by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings.
+2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (the strongest-available reviewer, xhigh) by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings.
 3. Its findings are the decision-#7 **exception**: route them to **one fresh `dapperpowers:implementer`** dispatched with the complete findings list as its brief (never one fixer per finding). That agent commits its fixes; re-check as needed.
 4. **Terminal state:** report what shipped and offer the final gate:
 
@@ -58,7 +58,7 @@ For each unchecked task, in order:
 
 - `implementer-brief.md` — rendered into the task's brief file.
 - `reviewer-brief.md` — task-reviewer dispatch prompt.
-- `branch-review-brief.md` — final Fable branch-review dispatch prompt.
+- `branch-review-brief.md` — final whole-branch review dispatch prompt.
 
 ## Never
 

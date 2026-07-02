@@ -1,6 +1,7 @@
 <!--
-Dispatch prompt for the branch-reviewer (dapperpowers:branch-reviewer, fresh Fable),
-run once after the last task. The implement skill fills every {{SLOT}} and passes the
+Dispatch prompt for the branch-reviewer (dapperpowers:branch-reviewer, fresh; the
+strongest-available reviewer, xhigh), run once after the last task. The implement
+skill fills every {{SLOT}} and passes the
 result as the dispatch prompt. Do NOT tell the reviewer what to ignore or pre-rate
 findings — that is pre-judgment. {{MINOR_FINDINGS}} = "None deferred." if the list is empty.
 -->
