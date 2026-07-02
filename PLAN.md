@@ -176,7 +176,7 @@ Minor findings deferred to branch review: (1) placeholder naming drifts across t
 2. Implement loop on a toy plan containing **one task with a deliberately planted spec violation** (e.g., an acceptance criterion the brief omits): brief file written, BASE recorded, implementer dispatched per `Agent:` tag, reviewer dispatched with the three file paths and catches the planted violation, fix routed via continuation with test evidence, re-review passes, checkbox committed in the plan file.
 3. Reviewer prompt template contains the two-verdict structure and no pre-judgment language.
 
-### Task 4: verify skill + end-to-end shakedown
+### Task 4: verify skill + end-to-end shakedown — skill ✅ COMPLETE (commit 6850ba2; review: SPEC PASS, QUALITY APPROVED, no findings); shakedown in progress
 **Files:** `skills/verify/SKILL.md`; fixes across all skills from the shakedown.
 **Acceptance criteria:**
 1. Full pipeline run on a small real feature in one of the user's repos: brainstorm → spec → plan → implement (≥2 tasks; review findings, if any, handled per the loop) → branch review → verify checklist with fresh evidence for every spec requirement.
