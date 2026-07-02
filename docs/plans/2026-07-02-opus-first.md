@@ -11,20 +11,20 @@
 - Imperative voice, density over completeness; no shell scripts; commands Windows-safe.
 - Conventional commits, staged and committed by explicit path only.
 - Do NOT edit PLAN.md.
-- The phrase for model prerequisites, verbatim where one appears: "the strongest model available to you, run at high effort; Opus 4.8 is the expected default."
-- After all tasks: `grep -ri fable` over skills/, agents/, README.md yields exactly one match (the README stronger-tier note).
+- The phrase for model prerequisites, verbatim where one appears: "run the orchestrating session on the strongest model available to you — Fable if you have it — at high effort; Opus 4.8 is the expected default once Fable leaves subscriptions."
+- After all tasks: `fable` appears nowhere in skills/ or agents/; in README.md only within the Orchestrator section.
 
 ### Task 1: Opus-first model policy
 **Agent:** implementer
 **Files:** modify `agents/branch-reviewer.md`, `skills/implement/SKILL.md`, `skills/implement/branch-review-brief.md`, `README.md`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
 **Interfaces:** Consumes: nothing / Produces: the README "Orchestrator" section wording and the one allowed `fable` mention (stronger-tier note) that Tasks 2–3 must not duplicate or contradict.
-**Acceptance criteria:**
-1. `agents/branch-reviewer.md` frontmatter: `model: opus`, `effort: xhigh`; body describes the role without claiming a specific model tier.
-2. README Prerequisite section replaced by orchestrator guidance per spec req. 2, including the single stronger-tier note (the only `fable` mention in skills/, agents/, README.md).
+**Acceptance criteria:** *(AC1–2 amended per spec req. 1–2 amendment: Fable-first)*
+1. `agents/branch-reviewer.md` frontmatter: `model: inherit`, `effort: xhigh`; body describes the role without claiming a specific model tier.
+2. README Prerequisite section replaced by orchestrator guidance per spec req. 2 (Fable named first, Opus 4.8 the expected default), including the single pinning note (the only `fable` mentions in skills/, agents/, README.md live in this section).
 3. `skills/implement/SKILL.md` and `branch-review-brief.md` no longer say Fable; the branch review is described as the strongest-available review at xhigh.
 4. Both manifests read version `0.2.0` and parse as valid JSON.
 **Tests to cover:** n/a (docs); verification is by command.
-**Verify with:** `grep -rin fable skills/ agents/ README.md` → exactly 1 match (README note); `python -c "import json; [json.load(open(p)) for p in ['.claude-plugin/plugin.json','.claude-plugin/marketplace.json']]"` → no error; `grep -n "0.2.0" .claude-plugin/*.json` → 2+ matches.
+**Verify with:** `grep -rin fable skills/ agents/` → 0 matches and `grep -in fable README.md` → matches only in the Orchestrator section; `python -c "import json; [json.load(open(p)) for p in ['.claude-plugin/plugin.json','.claude-plugin/marketplace.json']]"` → no error; `grep -n "0.2.0" .claude-plugin/*.json` → 2+ matches.
 - [ ] implemented, reviewed, complete
 
 ### Task 2: Judgment hardening
