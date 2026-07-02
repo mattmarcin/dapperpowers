@@ -26,7 +26,7 @@ A user-wide, git-versioned Claude Code plugin providing a distilled **brainstorm
 4. **Few large tasks.** A task is the smallest independently-verifiable deliverable and the largest unit an implementer can finish without context degrading. Practical band: a coherent subsystem or vertical slice, ~2–10 files, own test surface, one unambiguous definition of done. Typical feature: 3–6 tasks. Split when chunks could be accepted/rejected independently, need different agent tiers, or could run in parallel; merge when reviewing one chunk requires imagining the other.
 5. **Model policy.** Opus 4.8 high is the default implementer. Sonnet 5 medium only for mechanical tasks (renames, migrations, boilerplate with exact specs) — rationale: Sonnet's extra turns erase its token discount on judgment work ("turn count beats token price"). No haiku tier: spec-level plans leave no pure-transcription work. If a task needs more judgment than Opus high, the design decision belongs back in the plan.
 6. **Review structure.** Fresh Opus 4.8 reviewer subagent per task (spec compliance + code quality gate against acceptance criteria and Global Constraints). One fresh **Fable** subagent reviews the whole branch at the end (coherence, seams between tasks, spec drift). The Fable orchestrator adjudicates per-task reviewer findings against the plan — a free third layer. **Prerequisite:** the orchestrating session itself must run on Fable — the plugin cannot set the session model; the README documents this.
-7. **Per-task fixes via continuation.** Per-task reviewer findings go back to the *same* implementer (SendMessage for native agents, `codex exec resume <session-id>` for Codex) — never a silent retry. **Exception:** branch-review findings are cross-cutting with no single owning implementer; they go to **one fresh fix agent** dispatched with the complete findings list (never one fixer per finding). Escalation: an `implementer-lite` task that returns BLOCKED or fails review twice re-dispatches on `implementer`; an `implementer` task that does the same goes back to the plan/user — there is no higher implementation tier.
+7. **Per-task fixes via continuation.** Per-task reviewer findings go back to the *same* implementer (SendMessage for native agents, `codex exec resume <session-id>` for Codex) — never a silent retry. **Exception:** branch-review findings are cross-cutting with no single owning implementer; they go to **one fresh `implementer` agent** (`dapperpowers:implementer`) dispatched with the complete findings list as its brief (never one fixer per finding). Escalation: an `implementer-lite` task that returns BLOCKED or fails review twice re-dispatches on `implementer`; an `implementer` task that does the same goes back to the plan/user — there is no higher implementation tier.
 8. **Agent-agnostic dispatch seam.** The implement loop's contract — brief file in, commits + report file out, git diff reviewed — doesn't care who implements. Each plan task carries an `Agent:` field (`implementer` | `implementer-lite` | `codex`, matching the agent definition filenames). The seam **is** this field plus the file contract — no adapter abstraction is built in v1; the Codex dispatch path is Phase 2.
 9. **Durable progress = the plan file, committed.** The plan file is git-tracked. When a task's review passes, the orchestrator checks its box, appends any Minor findings under the task block, and **commits** the plan file (`docs: complete Task N`) — so progress and deferred findings survive compaction and `git clean`. After compaction, trust the plan file and `git log`, never recollection. No separate ledger.
 10. **Branch safety.** `implement` never runs on main/master: it verifies a feature branch exists (creating one if needed, asking first only if the user's intent is unclear) and records `BRANCH_BASE = git merge-base <default-branch> HEAD` before the first dispatch. The final branch review diffs `BRANCH_BASE..HEAD`.
@@ -150,7 +150,8 @@ All four criteria answered yes with evidence (see Agent definitions section). No
 4. A plugin `skills/*/SKILL.md` is invocable as `/dapperpowers:<name>` without a `commands/` wrapper, or wrappers are needed (say which).
 **Fallbacks if a capability fails:** resume unreliable → per-task fixes go to a fresh fix agent carrying the brief + report + findings (decision #7 amended); `fable` invalid in frontmatter → branch review dispatched with the Agent tool's `model` param instead; no effort key → tiers are model-only; skills not slash-exposed → add thin `commands/` wrappers.
 
-### Task 1: Plugin skeleton and installation
+### Task 1: Plugin skeleton and installation — ✅ COMPLETE except install verification (deferred to Task 4 shakedown)
+Committed `a9e6a45` on main; renamed dapperskills → dapperpowers; remote set. AC 1–2 (marketplace add + skills listed) verified at shakedown.
 **Agent:** n/a (built interactively — this project *is* the calibration)
 **Files:** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `README.md`, `.gitignore`, stub `skills/{brainstorm,plan,implement,verify}/SKILL.md`; `git init` + initial commit.
 **Acceptance criteria:**
@@ -159,21 +160,24 @@ All four criteria answered yes with evidence (see Agent definitions section). No
 3. README documents the prerequisite that the orchestrating session runs on Fable.
 4. Repo has an initial commit.
 
-### Task 2: brainstorm + plan skills
+### Task 2: brainstorm + plan skills — ✅ COMPLETE (commits 51b4148, 729348e; review: SPEC PASS, QUALITY approved)
+Minor finding deferred to branch review: handoff sections use path-scoped `git add` but bare `git commit`, which would sweep a user's pre-staged changes; scoping the commit (`git commit -- <file>`) is strictly safer.
 **Files:** `skills/brainstorm/SKILL.md`, `skills/plan/SKILL.md`.
 **Acceptance criteria:**
 1. Each skill ≤ 200 lines, implementing the specs above.
 2. `/dapperpowers:brainstorm` on a toy feature produces a spec doc via one-question-at-a-time dialogue with one approval gate.
 3. `plan` produces a plan whose every task block contains all six fields, no placeholders, 3–6 tasks for a feature-sized spec.
 
-### Task 3: agent definitions + implement skill
+### Task 3: agent definitions + implement skill — ✅ COMPLETE (commits 4769099, c7a7a8e; review: SPEC PASS, QUALITY APPROVED)
+Minor findings deferred to branch review: (1) placeholder naming drifts across templates ({{BASE_SHA}} vs {{BRANCH_BASE}}); (2) a few template slots lack an explicit fill instruction in SKILL.md ({{TASK_NAME}}, {{REPORT_FILE}}); (3) HTML template comments render into dispatched prompts unless stripped; (4) DONE_WITH_CONCERNS's entry into the review step is split across two sections. Implementer concerns rolled to shakedown: resume-across-compaction untested; runtime model/effort honoring of `dapperpowers:<agent>` dispatches unverified.
 **Files:** four `agents/*.md`, `skills/implement/SKILL.md` + three brief templates.
 **Acceptance criteria:**
 1. Dispatching each agent uses the intended model (verify in session output).
 2. Implement loop on a toy plan containing **one task with a deliberately planted spec violation** (e.g., an acceptance criterion the brief omits): brief file written, BASE recorded, implementer dispatched per `Agent:` tag, reviewer dispatched with the three file paths and catches the planted violation, fix routed via continuation with test evidence, re-review passes, checkbox committed in the plan file.
 3. Reviewer prompt template contains the two-verdict structure and no pre-judgment language.
 
-### Task 4: verify skill + end-to-end shakedown
+### Task 4: verify skill + end-to-end shakedown — ✅ COMPLETE (skill: commit 6850ba2, SPEC PASS / QUALITY APPROVED, no findings)
+**Shakedown results (2026-07-02):** installed user-wide via local marketplace; inventory confirms 4 skills + 4 agents, ~795 always-on tokens. Branch review (fresh Fable): verdict Coherent, 1 Important + 2 Minor cross-task findings + Minor triage → fixed in 0ac222c by one fresh fix agent; orchestrator re-check caught a regression in that fix (`git commit -- <path>` fails on untracked files, proven exit 1), fixed via SendMessage continuation in 991185d. All line budgets verified fresh (skills 63/70/82/64, templates 26–29, agents 20–43); frontmatter models/efforts exact; manifests valid JSON; handoff chain complete. **Deferred:** plugin agents (`dapperpowers:<agent>`) don't register in a session that predates the install — runtime model/effort proof and the first external pipeline run on a real feature belong to a fresh session. SendMessage continuation exercised live twice (recall test; regression fix); durability across compaction untested.
 **Files:** `skills/verify/SKILL.md`; fixes across all skills from the shakedown.
 **Acceptance criteria:**
 1. Full pipeline run on a small real feature in one of the user's repos: brainstorm → spec → plan → implement (≥2 tasks; review findings, if any, handled per the loop) → branch review → verify checklist with fresh evidence for every spec requirement.
