@@ -2,11 +2,26 @@
 
 A distilled **brainstorm → plan → implement → verify** development flow for Claude Code, derived from the superpowers plugin but roughly one-third the process weight. Fable orchestrates and adjudicates; Opus 4.8 implements and reviews per task; a fresh Fable subagent reviews the whole branch at the end.
 
+**Status:** v0.1.0, under active development — interfaces and skill names may still change.
+
 ## Prerequisite
 
 **Run the orchestrating session on Fable.** The plugin's agent definitions control the models of *dispatched* subagents, but brainstorming, planning, orchestration, and adjudication of review findings happen in the main session — the plugin cannot set the session model. On a lesser session model the pipeline still runs, but the judgment layers it was designed around are missing.
 
+## Requirements
+
+Claude Code CLI 2.1.x or later.
+
 ## Install
+
+From GitHub:
+
+```
+claude plugin marketplace add mattmarcin/dapperpowers
+claude plugin install dapperpowers@dapperpowers-dev
+```
+
+From a local checkout:
 
 ```
 claude plugin marketplace add <path-to-this-repo>
@@ -31,3 +46,7 @@ claude plugin install dapperpowers@dapperpowers-dev
 - **Evidence before claims.** No completion claim without fresh verification output.
 
 Full design rationale and build history: [PLAN.md](PLAN.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
