@@ -150,7 +150,8 @@ All four criteria answered yes with evidence (see Agent definitions section). No
 4. A plugin `skills/*/SKILL.md` is invocable as `/dapperpowers:<name>` without a `commands/` wrapper, or wrappers are needed (say which).
 **Fallbacks if a capability fails:** resume unreliable → per-task fixes go to a fresh fix agent carrying the brief + report + findings (decision #7 amended); `fable` invalid in frontmatter → branch review dispatched with the Agent tool's `model` param instead; no effort key → tiers are model-only; skills not slash-exposed → add thin `commands/` wrappers.
 
-### Task 1: Plugin skeleton and installation
+### Task 1: Plugin skeleton and installation — ✅ COMPLETE except install verification (deferred to Task 4 shakedown)
+Committed `a9e6a45` on main; renamed dapperskills → dapperpowers; remote set. AC 1–2 (marketplace add + skills listed) verified at shakedown.
 **Agent:** n/a (built interactively — this project *is* the calibration)
 **Files:** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `README.md`, `.gitignore`, stub `skills/{brainstorm,plan,implement,verify}/SKILL.md`; `git init` + initial commit.
 **Acceptance criteria:**
@@ -159,7 +160,8 @@ All four criteria answered yes with evidence (see Agent definitions section). No
 3. README documents the prerequisite that the orchestrating session runs on Fable.
 4. Repo has an initial commit.
 
-### Task 2: brainstorm + plan skills
+### Task 2: brainstorm + plan skills — ✅ COMPLETE (commits 51b4148, 729348e; review: SPEC PASS, QUALITY approved)
+Minor finding deferred to branch review: handoff sections use path-scoped `git add` but bare `git commit`, which would sweep a user's pre-staged changes; scoping the commit (`git commit -- <file>`) is strictly safer.
 **Files:** `skills/brainstorm/SKILL.md`, `skills/plan/SKILL.md`.
 **Acceptance criteria:**
 1. Each skill ≤ 200 lines, implementing the specs above.
