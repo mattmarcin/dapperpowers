@@ -40,7 +40,9 @@
 5. Budgets hold: `skills/implement/SKILL.md` ≤ 200; each agent ≤ 60.
 **Tests to cover:** n/a (docs).
 **Verify with:** `wc -l skills/implement/SKILL.md agents/implementer.md agents/implementer-lite.md` → within budgets; grep for "input classes" in both agent files → 2 matches.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commit f45428c; review: SPEC PASS, QUALITY approved with findings
+  - Minor (deferred to branch review): branch-review title example `[inherit·xhigh] branch review` drops the `review` prefix the reviewers format mandates — pick one cue.
+  - Minor (deferred to branch review): the skill never says `[fix …]` titles apply only to fresh dispatches (SendMessage continuations keep their original title) — one clause would close it.
 
 ### Task 3: debug skill
 **Agent:** implementer
