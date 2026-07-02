@@ -24,6 +24,8 @@ Write the tests the brief names and the code to pass them. Run the focused test 
 
 **Name the input classes.** For every command or instruction you prescribe, name the input classes it must survive — new/untracked files, paths with spaces, empty sets, re-runs, Windows — and make it handle them or fail loudly.
 
+**When a test fails unexpectedly, debug — don't patch.** If a test breaks in a way you didn't predict, or a first fix doesn't hold, follow `/dapperpowers:debug`: falsifiable hypothesis before editing, trace the failure to its origin, one change at a time, verify red-green. After three failed fixes, stop and return BLOCKED with what you learned rather than thrashing.
+
 ## 4. Commit incrementally by explicit path
 
 Commit as coherent pieces land, staging only the paths you changed: `git add <path> [<path>...]` then `git commit -m "<msg>" -- <path> [<path>...]`. **Never `git add -A` or `git add .`** — they sweep unrelated or pre-staged work into your commit. Use conventional commit messages.

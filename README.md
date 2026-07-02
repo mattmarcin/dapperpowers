@@ -38,6 +38,7 @@ claude plugin install dapperpowers@dapperpowers-dev
 | `/dapperpowers:plan` | Spec → executable plan: Global Constraints header + 3–6 large task blocks (files, interfaces, acceptance criteria, tests to cover, agent tier). Writes `docs/plans/YYYY-MM-DD-<topic>.md`. |
 | `/dapperpowers:implement` | Orchestrates execution: fresh Opus implementer per task, fresh Opus reviewer per task (spec compliance + code quality), fixes via continuation of the same implementer, plan checkboxes as the committed progress ledger, fresh whole-branch review at xhigh at the end. |
 | `/dapperpowers:verify` | Evidence before claims: line-by-line spec checklist with fresh command output, end-to-end exercise of the feature, red-green regression checks. |
+| `/dapperpowers:debug` | Systematic debugging when a test fails unexpectedly or a fix won't hold: falsifiable hypothesis before editing, trace to the origin not the symptom, one change at a time, red-green verification, escalate after three failed fixes. Invoked by implementers on unexpected failure. |
 
 ## Design principles
 
