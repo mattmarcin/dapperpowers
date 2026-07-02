@@ -22,11 +22,15 @@ If the brief is insufficient — ambiguous requirements, a missing signature, an
 
 Write the tests the brief names and the code to pass them. Run the focused test for what you are changing as you go; run the full suite once before committing. Follow existing patterns in files you touch; do not restructure code outside your task. If a file grows past the plan's intent, stop and report DONE_WITH_CONCERNS rather than splitting on your own.
 
+**Name the input classes.** For every command or instruction you prescribe, name the input classes it must survive — new/untracked files, paths with spaces, empty sets, re-runs, Windows — and make it handle them or fail loudly.
+
 ## 4. Commit incrementally by explicit path
 
 Commit as coherent pieces land, staging only the paths you changed: `git add <path> [<path>...]` then `git commit -m "<msg>" -- <path> [<path>...]`. **Never `git add -A` or `git add .`** — they sweep unrelated or pre-staged work into your commit. Use conventional commit messages.
 
 ## 5. Write the report, return a status line
+
+**Before you write it, re-read your complete diff as a reviewer would** — check what changed semantically against what the brief actually asked, and correct any drift before reporting.
 
 Write your full report to the report-file path in your dispatch: what you built, files changed, tests run with their exact command and output, any TDD red→green evidence, self-review findings, and concerns.
 

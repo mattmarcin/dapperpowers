@@ -23,6 +23,7 @@ Conversation memory does not survive compaction; the committed plan file and `gi
 - Every file handoff — brief, report, diff — is a file in your scratchpad, never pasted into a prompt. Pasted bulk stays resident in your context and is re-read every turn.
 - **Agent tag → subagent_type:** the plan's `Agent:` field names the agent definition. `implementer` → `dapperpowers:implementer`; `implementer-lite` → `dapperpowers:implementer-lite`; `codex` → Phase 2, not built (stop and tell the user). Reviewers are `dapperpowers:task-reviewer` and `dapperpowers:branch-reviewer`.
 - **Never pass a `model` override** on any dispatch. The agent definitions are the single source of truth for model and effort — including `branch-reviewer`'s `model: inherit`, which deliberately rides your session model.
+- **Dispatch titles carry model·effort.** You oversee the live agent list, so its titles are the audit surface: every dispatch's short description encodes the executing model and effort read from the dispatched agent definition (use `inherit` when that is the definition's value). Implementers `[<model>·<effort>] Task N: <name>`, reviewers `[review <model>·<effort>] Task N`, fix waves `[fix <model>·<effort>]`. E.g. `[opus·high] Task 3: parser`, `[review opus·high] Task 3`, `[inherit·xhigh] branch review`.
 - A dispatch prompt describes one task — never paste prior-task summaries or session history into it.
 - When rendering any template into a dispatch prompt, strip its leading HTML comment — that comment is authoring guidance, not part of the brief.
 
@@ -34,9 +35,17 @@ For each unchecked task, in order:
 2. **Record BASE = current HEAD commit.** Dispatch the agent named by the `Agent:` tag with a one-line prompt: *"Read this brief first — it is your requirements: `…/task-N-brief.md`. Follow it exactly; write your report to `…/task-N-report.md`."*
 3. **Implementer contract** (enforced by the agent definition): reads the brief → returns NEEDS_CONTEXT with questions *before* changing anything if context is missing → implements with tests → commits incrementally by explicit path → writes the full report → returns only status, commits, one-line test summary, concerns.
 4. **On DONE** (or DONE_WITH_CONCERNS once its concerns are addressed), build the diff file: write `git log --oneline BASE..HEAD`, `git diff --stat BASE..HEAD`, and `git diff BASE..HEAD` to one file `…/task-N-diff.md`. Dispatch a **fresh** `dapperpowers:task-reviewer` by rendering `reviewer-brief.md` (brief path + report path + diff path + BASE/HEAD + Global Constraints verbatim). Do **not** pre-judge — never tell the reviewer what not to flag or pre-rate a severity.
-5. **Adjudicate the two verdicts** (spec compliance + code quality) against the plan. A finding that contradicts what the plan's text requires is the user's call: present the finding beside the plan text and ask which governs. Don't dismiss it because the plan mandates it, and don't dispatch a plan-contradicting fix without asking.
-6. **Route fixes.** Critical/Important findings → **SendMessage to the same implementer subagent** (continuation, context intact — never a silent retry) with the findings. The fix report must contain the covering tests, the exact command, and its output; **re-dispatch the reviewer only once all three are present** (test-evidence gate). Minor findings → append under the task block in the plan file for branch-review triage.
+5. **Adjudicate the two verdicts** (spec compliance + code quality) against the plan, by four rules:
+   - **Evidence-proven finding → accept.** A finding backed by executable evidence (a failing command, a reproduced case) stands; fix it.
+   - **Finding contradicting the plan's text → the user decides.** Present it beside the plan text and ask which governs; don't dismiss it because the plan mandates it, and don't dispatch a plan-contradicting fix without asking.
+   - **Stylistic finding → the codebase's existing convention governs.** Match what the surrounding code already does; a reviewer's taste does not override an established pattern.
+   - **No finding is accepted or dismissed without its evidence.** A bare assertion — from reviewer or implementer — is not adjudicable; require the proof or set the finding aside.
+6. **Route fixes.** Critical/Important findings → **SendMessage to the same implementer subagent** (continuation, context intact — never a silent retry) with the findings. The fix report must contain the covering tests, the exact command, and its output; apply the **Fix re-check** below, then **re-dispatch the reviewer only once all three are present** (test-evidence gate). Minor findings → append under the task block in the plan file for branch-review triage.
 7. **Both verdicts clean** → check the task's box `- [x]` (any Minor findings were already appended under its block in step 6) and commit the plan file by explicit path: `git commit -m "docs: complete Task N" -- <plan-file>`. Then move to the next task.
+
+## Fix re-check (before any re-review or fix-wave close)
+
+After any fix commit — per-task (step 6) or branch-review fix wave — and before you re-dispatch a reviewer or close the wave: **read the fix diff yourself.** For every command or instruction the fix changed, name the input classes it must survive — new/untracked files, paths with spaces, empty sets, re-runs, Windows — and **live-test the riskiest one**, capturing the command and its output. Evidence precedes re-review; the implementer's report is a claim, not proof.
 
 ## Status handling and escalation
 
@@ -49,7 +58,7 @@ For each unchecked task, in order:
 
 1. Build the whole-branch diff: `git log/diff --stat/diff` for `BRANCH_BASE..HEAD` → one file.
 2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (the strongest-available reviewer, xhigh) by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings.
-3. Its findings are the decision-#7 **exception**: route them to **one fresh `dapperpowers:implementer`** dispatched with the complete findings list as its brief (never one fixer per finding). That agent commits its fixes; re-check as needed.
+3. Its findings are the decision-#7 **exception**: route them to **one fresh `dapperpowers:implementer`** dispatched with the complete findings list as its brief (never one fixer per finding). That agent commits its fixes; apply the **Fix re-check** before closing the wave.
 4. **Terminal state:** report what shipped and offer the final gate:
 
 > Branch implemented and reviewed. Before claiming done or opening a PR, run `/dapperpowers:verify`.
