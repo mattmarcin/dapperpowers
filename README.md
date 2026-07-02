@@ -6,9 +6,9 @@ A distilled **brainstorm → plan → implement → verify** development flow fo
 
 ## Orchestrator
 
-Run the orchestrating session on **the strongest model available to you, run at high effort; Opus 4.8 is the expected default.** The plugin's agent definitions set the models of *dispatched* subagents, but brainstorming, planning, orchestration, and adjudication of review findings all happen in the main session, whose model the plugin cannot set. Explicit instructions — the adjudication rubric, the fix re-check, the implementer self-checks — carry the judgment this layer depends on; a weaker session still runs the pipeline, with less headroom.
+The rule: **run the orchestrating session on the strongest model available to you — Fable if you have it — at high effort; Opus 4.8 is the expected default once Fable leaves subscriptions.** The plugin's agent definitions set the models of *dispatched* subagents, but brainstorming, planning, orchestration, and adjudication of review findings all happen in the main session, whose model the plugin cannot set. Explicit instructions — the adjudication rubric, the fix re-check, the implementer self-checks — carry the judgment this layer depends on; a weaker session still runs the pipeline, with less headroom.
 
-Have access to a stronger tier? Point `agents/branch-reviewer.md`'s `model:` — and, if needed, `effort:` — at it (e.g., Fable via the API). That one frontmatter line is the only change needed.
+The whole-branch review inherits your session model at xhigh effort. To run it on a different model than your session, pin `model:` (and `effort:` if needed) in `agents/branch-reviewer.md` — one frontmatter line.
 
 ## Requirements
 

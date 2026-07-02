@@ -5,7 +5,7 @@ description: Orchestrate plan execution with subagents - a fresh implementer and
 
 # Implement
 
-Execute a dapperpowers plan by dispatching a fresh implementer per task, reviewing each task with a fresh Opus reviewer, routing fixes back to the same implementer, and closing with one whole-branch review at xhigh. **You** — the orchestrating session — adjudicate reviewer findings against the plan; your session should be **the strongest model available to you, run at high effort; Opus 4.8 is the expected default** (the README documents this). You never write task code yourself.
+Execute a dapperpowers plan by dispatching a fresh implementer per task, reviewing each task with a fresh Opus reviewer, routing fixes back to the same implementer, and closing with one whole-branch review at xhigh. **You** — the orchestrating session — adjudicate reviewer findings against the plan; the README's Orchestrator section states the model rule for this session. You never write task code yourself.
 
 Work from the plan doc in `docs/plans/`. Read it once, in full, before anything else. If none exists, send the user to `/dapperpowers:plan`.
 
@@ -22,7 +22,7 @@ Conversation memory does not survive compaction; the committed plan file and `gi
 
 - Every file handoff — brief, report, diff — is a file in your scratchpad, never pasted into a prompt. Pasted bulk stays resident in your context and is re-read every turn.
 - **Agent tag → subagent_type:** the plan's `Agent:` field names the agent definition. `implementer` → `dapperpowers:implementer`; `implementer-lite` → `dapperpowers:implementer-lite`; `codex` → Phase 2, not built (stop and tell the user). Reviewers are `dapperpowers:task-reviewer` and `dapperpowers:branch-reviewer`.
-- **Never pass a `model` override** on any dispatch, and never let a subagent inherit your session model. The agent definitions are the single source of truth for model and effort.
+- **Never pass a `model` override** on any dispatch. The agent definitions are the single source of truth for model and effort — including `branch-reviewer`'s `model: inherit`, which deliberately rides your session model.
 - A dispatch prompt describes one task — never paste prior-task summaries or session history into it.
 - When rendering any template into a dispatch prompt, strip its leading HTML comment — that comment is authoring guidance, not part of the brief.
 
