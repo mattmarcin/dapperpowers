@@ -168,7 +168,8 @@ Minor finding deferred to branch review: handoff sections use path-scoped `git a
 2. `/dapperpowers:brainstorm` on a toy feature produces a spec doc via one-question-at-a-time dialogue with one approval gate.
 3. `plan` produces a plan whose every task block contains all six fields, no placeholders, 3–6 tasks for a feature-sized spec.
 
-### Task 3: agent definitions + implement skill
+### Task 3: agent definitions + implement skill — ✅ COMPLETE (commits 4769099, c7a7a8e; review: SPEC PASS, QUALITY APPROVED)
+Minor findings deferred to branch review: (1) placeholder naming drifts across templates ({{BASE_SHA}} vs {{BRANCH_BASE}}); (2) a few template slots lack an explicit fill instruction in SKILL.md ({{TASK_NAME}}, {{REPORT_FILE}}); (3) HTML template comments render into dispatched prompts unless stripped; (4) DONE_WITH_CONCERNS's entry into the review step is split across two sections. Implementer concerns rolled to shakedown: resume-across-compaction untested; runtime model/effort honoring of `dapperpowers:<agent>` dispatches unverified.
 **Files:** four `agents/*.md`, `skills/implement/SKILL.md` + three brief templates.
 **Acceptance criteria:**
 1. Dispatching each agent uses the intended model (verify in session output).
