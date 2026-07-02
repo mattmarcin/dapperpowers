@@ -17,7 +17,7 @@
 ### Task 1: Opus-first model policy
 **Agent:** implementer
 **Files:** modify `agents/branch-reviewer.md`, `skills/implement/SKILL.md`, `skills/implement/branch-review-brief.md`, `README.md`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
-**Interfaces:** Consumes: nothing / Produces: the README "Orchestrator" section wording and the one allowed `fable` mention (stronger-tier note) that Tasks 2–3 must not duplicate or contradict.
+**Interfaces:** Consumes: nothing / Produces: the README "Orchestrator" section wording (all `fable` mentions live there and nowhere else in skills/, agents/, README.md) that Tasks 2–3 must not duplicate or contradict.
 **Acceptance criteria:** *(AC1–2 amended per spec req. 1–2 amendment: Fable-first)*
 1. `agents/branch-reviewer.md` frontmatter: `model: inherit`, `effort: xhigh`; body describes the role without claiming a specific model tier.
 2. README Prerequisite section replaced by orchestrator guidance per spec req. 2 (Fable named first, Opus 4.8 the expected default), including the single pinning note (the only `fable` mentions in skills/, agents/, README.md live in this section).
@@ -25,7 +25,8 @@
 4. Both manifests read version `0.2.0` and parse as valid JSON.
 **Tests to cover:** n/a (docs); verification is by command.
 **Verify with:** `grep -rin fable skills/ agents/` → 0 matches and `grep -in fable README.md` → matches only in the Orchestrator section; `python -c "import json; [json.load(open(p)) for p in ['.claude-plugin/plugin.json','.claude-plugin/marketplace.json']]"` → no error; `grep -n "0.2.0" .claude-plugin/*.json` → 2+ matches.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commits 0a4a25d + fix 93803e2 (Fable-first amendment); review + delta re-review: SPEC PASS, QUALITY APPROVED
+  - Minor (deferred to branch review): README intro line and plugin.json description open with "Opus 4.8 orchestrates and adjudicates" — accurate as the expected default, but doesn't hint at the Fable-first nuance the Orchestrator section carries.
 
 ### Task 2: Judgment hardening
 **Agent:** implementer
