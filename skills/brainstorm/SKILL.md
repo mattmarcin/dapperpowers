@@ -56,7 +56,7 @@ Read the written spec with fresh eyes and fix issues inline — no re-review, ju
 
 ## 10. Handoff
 
-Commit the spec with a plain git operation (`git add docs/specs/<file>.md` then `git commit -m "docs: spec for <topic>"`), then offer the next step:
+Commit the spec with a plain, path-scoped git operation (`git add docs/specs/<file>.md` then `git commit -m "docs: spec for <topic>" -- docs/specs/<file>.md`), then offer the next step:
 
 > Spec written and committed to `<path>`. Ready to turn it into a task plan? Run `/dapperpowers:plan`.
 

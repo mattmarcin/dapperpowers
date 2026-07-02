@@ -75,7 +75,7 @@ After drafting the whole plan, re-read the spec with fresh eyes and fix issues i
 
 ## Handoff
 
-Write the plan to `docs/plans/YYYY-MM-DD-<topic>.md` (a user's location preference overrides this), commit it with a plain git operation (`git add docs/plans/<file>.md` then `git commit -m "docs: plan for <topic>"`), then offer:
+Write the plan to `docs/plans/YYYY-MM-DD-<topic>.md` (a user's location preference overrides this), commit it with a plain, path-scoped git operation (`git add docs/plans/<file>.md` then `git commit -m "docs: plan for <topic>" -- docs/plans/<file>.md`), then offer:
 
 > Plan written and committed to `<path>` with N tasks. Ready to build? Run `/dapperpowers:implement`.
 

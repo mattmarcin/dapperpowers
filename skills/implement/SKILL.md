@@ -24,6 +24,7 @@ Conversation memory does not survive compaction; the committed plan file and `gi
 - **Agent tag → subagent_type:** the plan's `Agent:` field names the agent definition. `implementer` → `dapperpowers:implementer`; `implementer-lite` → `dapperpowers:implementer-lite`; `codex` → Phase 2, not built (stop and tell the user). Reviewers are `dapperpowers:task-reviewer` and `dapperpowers:branch-reviewer`.
 - **Never pass a `model` override** on any dispatch, and never let a subagent inherit your session model. The agent definitions are the single source of truth for model and effort.
 - A dispatch prompt describes one task — never paste prior-task summaries or session history into it.
+- When rendering any template into a dispatch prompt, strip its leading HTML comment — that comment is authoring guidance, not part of the brief.
 
 ## The per-task loop
 
@@ -32,10 +33,10 @@ For each unchecked task, in order:
 1. **Write the brief file.** Render `implementer-brief.md`, filling its slots from the plan: scene-setting line, the task block, the Global Constraints verbatim, and the interfaces (Consumes/Produces) from completed tasks. Write it to `…/task-N-brief.md`. Exact values (numbers, signatures, strings) live only here.
 2. **Record BASE = current HEAD commit.** Dispatch the agent named by the `Agent:` tag with a one-line prompt: *"Read this brief first — it is your requirements: `…/task-N-brief.md`. Follow it exactly; write your report to `…/task-N-report.md`."*
 3. **Implementer contract** (enforced by the agent definition): reads the brief → returns NEEDS_CONTEXT with questions *before* changing anything if context is missing → implements with tests → commits incrementally by explicit path → writes the full report → returns only status, commits, one-line test summary, concerns.
-4. **On DONE**, build the diff file: write `git log --oneline BASE..HEAD`, `git diff --stat BASE..HEAD`, and `git diff BASE..HEAD` to one file `…/task-N-diff.md`. Dispatch a **fresh** `dapperpowers:task-reviewer` by rendering `reviewer-brief.md` (brief path + report path + diff path + BASE/HEAD + Global Constraints verbatim). Do **not** pre-judge — never tell the reviewer what not to flag or pre-rate a severity.
+4. **On DONE** (or DONE_WITH_CONCERNS once its concerns are addressed), build the diff file: write `git log --oneline BASE..HEAD`, `git diff --stat BASE..HEAD`, and `git diff BASE..HEAD` to one file `…/task-N-diff.md`. Dispatch a **fresh** `dapperpowers:task-reviewer` by rendering `reviewer-brief.md` (brief path + report path + diff path + BASE/HEAD + Global Constraints verbatim). Do **not** pre-judge — never tell the reviewer what not to flag or pre-rate a severity.
 5. **Adjudicate the two verdicts** (spec compliance + code quality) against the plan. A finding that contradicts what the plan's text requires is the user's call: present the finding beside the plan text and ask which governs. Don't dismiss it because the plan mandates it, and don't dispatch a plan-contradicting fix without asking.
 6. **Route fixes.** Critical/Important findings → **SendMessage to the same implementer subagent** (continuation, context intact — never a silent retry) with the findings. The fix report must contain the covering tests, the exact command, and its output; **re-dispatch the reviewer only once all three are present** (test-evidence gate). Minor findings → append under the task block in the plan file for branch-review triage.
-7. **Both verdicts clean** → check the task's box `- [x]`, append any Minor findings under its block, and commit the plan file by explicit path: `git add <plan-file>` then `git commit -m "docs: complete Task N"`. Then move to the next task.
+7. **Both verdicts clean** → check the task's box `- [x]` (any Minor findings were already appended under its block in step 6) and commit the plan file by explicit path: `git commit -m "docs: complete Task N" -- <plan-file>`. Then move to the next task.
 
 ## Status handling and escalation
 
@@ -48,7 +49,7 @@ For each unchecked task, in order:
 
 1. Build the whole-branch diff: `git log/diff --stat/diff` for `BRANCH_BASE..HEAD` → one file.
 2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (Fable) by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings.
-3. Its findings are the decision-#7 **exception**: route them to **one fresh fix agent** dispatched with the complete findings list (never one fixer per finding). That agent commits its fixes; re-check as needed.
+3. Its findings are the decision-#7 **exception**: route them to **one fresh `dapperpowers:implementer`** dispatched with the complete findings list as its brief (never one fixer per finding). That agent commits its fixes; re-check as needed.
 4. **Terminal state:** report what shipped and offer the final gate:
 
 > Branch implemented and reviewed. Before claiming done or opening a PR, run `/dapperpowers:verify`.
