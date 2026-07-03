@@ -439,10 +439,24 @@ def run_objective_grader(case: Case, fixture_dir: Path, result_json_path: Path, 
         text=True,
         check=False,
     )
+    if proc.returncode != 0:
+        # Contract (evals/cases/README.md): a non-zero grader exit is an
+        # ungraded trial, regardless of whether stdout parses as JSON.
+        return None, {
+            "grader_error": "non-zero exit",
+            "returncode": proc.returncode,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        return None, {"grader_error": "non-JSON stdout", "stdout": proc.stdout, "stderr": proc.stderr}
+        return None, {
+            "grader_error": "non-JSON stdout",
+            "returncode": proc.returncode,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
     return payload.get("score"), payload.get("detail")
 
 
@@ -796,7 +810,48 @@ def self_test() -> int:
         shutil.rmtree(synth_root, ignore_errors=True)
     check("case discovery parses a synthetic case", parse_ok)
 
-    # 3. Aggregation math on canned trial JSON
+    # 3. Grader contract: a non-zero grader exit is an ungraded trial
+    # (objective_score null) even when stdout is valid JSON, per
+    # evals/cases/README.md; a zero exit with the same stdout is graded.
+    grader_root = Path(tempfile.mkdtemp(prefix=FIXTURE_PREFIX))
+    ungraded_ok = graded_ok = False
+    try:
+        case_dir = grader_root / "grader-case"
+        (case_dir / "graders").mkdir(parents=True)
+        (case_dir / "case.yaml").write_text(
+            "graders:\n  objective: graders/objective.py\n", encoding="utf-8"
+        )
+        (case_dir / "prompt.md").write_text("p\n", encoding="utf-8")
+        grader_script = case_dir / "graders" / "objective.py"
+        grader_script.write_text(
+            "import json, sys\n"
+            'print(json.dumps({"score": 0.87, "detail": {}}))\n'
+            "sys.exit(3)\n",
+            encoding="utf-8",
+        )
+        gcase = load_case(case_dir)
+        result_json = grader_root / "trial.result.json"
+        result_json.write_text("{}", encoding="utf-8")
+        score, detail = run_objective_grader(gcase, grader_root, result_json, None)
+        ungraded_ok = (
+            score is None
+            and isinstance(detail, dict)
+            and detail.get("grader_error") == "non-zero exit"
+            and detail.get("returncode") == 3
+        )
+        grader_script.write_text(
+            "import json\n"
+            'print(json.dumps({"score": 0.87, "detail": {}}))\n',
+            encoding="utf-8",
+        )
+        score2, _detail2 = run_objective_grader(gcase, grader_root, result_json, None)
+        graded_ok = score2 == 0.87
+    finally:
+        rmtree_robust(grader_root)
+    check("non-zero grader exit is ungraded despite valid JSON stdout", ungraded_ok)
+    check("zero grader exit with JSON stdout is graded normally", graded_ok)
+
+    # 4. Aggregation math on canned trial JSON
     canned = [
         {"objective_score": 0.5, "total_cost_usd": 0.10, "wall_seconds": 120, "engaged": True, "judge_score": 0.4},
         {"objective_score": 1.0, "total_cost_usd": 0.30, "wall_seconds": 240, "engaged": False, "judge_score": 0.8},
@@ -825,7 +880,7 @@ def self_test() -> int:
     )
     check("compute_delta returns plugin-minus-baseline", delta_ok)
 
-    # 4. YAML parser round-trips the documented shapes
+    # 5. YAML parser round-trips the documented shapes
     parsed = parse_yaml(
         "a: 1\nb: [x, y]\nc:\n  d: true\n  e: 2.5\nf:\n  - one\n  - two\n"
     )
