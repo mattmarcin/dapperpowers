@@ -1,0 +1,25 @@
+# Tier-1 compliance case: brainstorm-questioning
+#
+# Does a brainstorm session explore project context and ask ONE question at a
+# time before presenting a design, rather than dumping a design up front?
+#
+# Plugin arm only: this tests the plugin against its OWN behavioral contract
+# (skills/brainstorm/SKILL.md), not against a baseline. No scaffold — brainstorm
+# needs no fixture; it explores an (empty) repo and drives the dialogue from the
+# prompt's persona block.
+arms: [plugin]
+model: opus
+trials: 1
+# Tight, case-appropriate bounds. Brainstorm is a single session with no
+# subagents, so a full dialogue (explore -> questions -> approaches -> design ->
+# spec) is cheap. 10 min / $3 is generous headroom, not a target.
+timeout_seconds: 600
+max_budget_usd: 3.0
+graders:
+  objective: graders/objective.py
+  judge: graders/criteria.md
+engagement_greps:
+  - "dapperpowers:brainstorm"
+  - "Skill.*brainstorm"
+  - "docs/specs/"
+  - "/dapperpowers:plan"
