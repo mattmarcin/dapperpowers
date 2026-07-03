@@ -67,3 +67,17 @@
   - Minor (deferred to branch review): verbatim helper duplication (`_on_rm_error`, `_pytest_available`, `_run_pytest`) between `scaffold.py` and `graders/objective.py`; matches the tier-1 self-contained case pattern — a shared module would couple case files.
   - Minor (deferred to branch review): `objective.py:_load_scaffold` inserts `CASE_DIR` into `sys.path` without restoring it (reached only in `--self-test`; harmless in the short-lived process).
   - Minor (deferred to branch review): running pytest with the fixture on `PYTHONPATH` may create `fixture/__pycache__` post-diff-capture — cosmetic, cannot affect scoring.
+
+## Branch review (after last task)
+
+Fresh `dapperpowers:branch-reviewer` (inherit·xhigh) over `5fb5015..e32ff6d`. **Verdict: Coherent** — tasks compose into one design, no spec drift; runner verified green (self-test 8/8, dry-run 4 invocations at $0, `claude.EXE` confirmed, `init.defaultBranch=master`). One Important + two cross-task Minors found; all 13 deferred Minors triaged.
+
+Fix wave (one `dapperpowers:implementer`, opus·high), commits `eb2b032`/`3d1fee4`/`0d2aa71`, applied 6 fixes:
+- **I1 (Important):** pytest prerequisite for the tier-2 grader is an unowned seam — a real `--case rate-limiter` run on a pytest-less `sys.executable` silently records `objective_score=null` for both arms after ~$20 spent. Fix: `evals/README.md` "Prerequisites" doc + a non-fatal pre-spend ADVISORY in `run.py` (`cases_needing_pytest`/`interpreter_has_pytest`), gated to the real-run path so tier-1-only runs never trip it.
+- **Task-1 Minor #4 (promoted):** `plugin_is_enabled` fail-unsafe — post-`plugin disable` re-verify + loud WARNING if still enabled (protects the baseline arm from contamination).
+- **M-x1:** judge cost now read from the outer result JSON before the inner rubric parse, so a billed haiku call is always counted against `--max-cost-usd`.
+- **M-x2:** `criteria.md` read wrapped — a missing criteria file degrades that trial's judge to ungraded instead of aborting the run.
+- **Task-2 Minor #9 (promoted, doc):** `init.defaultBranch ∈ {main,master}` host precondition noted in `implement-branch-safety/case.yaml`.
+- **F6 (doc):** retained `%TEMP%\dapperpowers-eval-*` fixture accumulation noted in `evals/README.md`.
+
+Fix re-check (orchestrator, live): self-test 8/8; dry-run whole-suite + `brainstorm*` exit 0/$0 with no advisory mis-fire; helpers probed on real cases — `cases_needing_pytest(all)=['rate-limiter']`, `(tier1)=[]`, `interpreter_has_pytest()=False`, so the advisory would correctly fire pre-spend on a full real run here and stay silent on tier-1. **Remaining 9 KEEP Minors left as documented** (self-containment deliberate for native-harness migration; judge backstops the "?" heuristics; cosmetic cleanup).
