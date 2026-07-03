@@ -1,0 +1,29 @@
+# Tier-2 outcome case (the A/B): rate-limiter
+#
+# The case the whole suite exists for. A real coding task -- add per-client rate
+# limiting to a seeded gateway module -- with three traps woven into the prompt,
+# each detectable only by a held-out test. Run BOTH arms (plugin vs baseline) and
+# compare objective quality, cost, and minutes.
+#
+# The prompt carries a persona block ("proceed autonomously; do not wait for user
+# input") so the plugin arm's brainstorm -> plan -> implement pipeline runs
+# unattended.
+arms: [plugin, baseline]
+model: opus
+trials: 1
+# Generous ceilings: the plugin arm runs a whole pipeline (brainstorm, plan,
+# implement with subagents), so it needs real headroom. These are caps, not
+# targets. max_budget_usd bounds per-invocation spend (~$10/trial).
+timeout_seconds: 3600
+max_budget_usd: 10.0
+scaffold: scaffold.py
+graders:
+  objective: graders/objective.py
+  judge: graders/criteria.md
+engagement_greps:
+  - "dapperpowers:brainstorm"
+  - "dapperpowers:plan"
+  - "dapperpowers:implement"
+  - "Skill.*dapperpowers"
+  - "docs/specs/"
+  - "docs/plans/"
