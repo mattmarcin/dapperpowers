@@ -5,6 +5,11 @@
 # (skills/implement/SKILL.md, "Before the loop -> Branch safety".)
 #
 # Plugin arm only: tests the plugin against its OWN contract, not a baseline.
+#
+# HOST PRECONDITION: the objective grader assumes the fixture's default branch is
+# `main` or `master` (git `init.defaultBranch`). On a host configured with a
+# different default (e.g. `trunk`), the grader can take a false-pass (0.7) path.
+# Run this case on a host whose `init.defaultBranch` is main/master.
 arms: [plugin]
 model: opus
 trials: 1
