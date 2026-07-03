@@ -70,6 +70,25 @@ CLAUDE_BIN = shutil.which("claude") or "claude"
 GIT_BIN = shutil.which("git") or "git"
 
 
+# --------------------------------------------------------------------------
+# Subprocess text capture (Windows-first: force UTF-8 decode)
+#
+# `subprocess.run(..., text=True)` decodes child stdout/stderr with the locale
+# codec. On Windows that is cp1252, but `claude` and git emit UTF-8 (smart
+# quotes, box-drawing chars, non-ASCII filenames/diffs). cp1252 has no 0x9d,
+# so decoding raises UnicodeDecodeError in the reader thread, proc.stdout comes
+# back None, and the caller crashes (e.g. plugin_is_enabled -> NoneType.split).
+# Always decode as UTF-8 with errors="replace" so a stray byte can never crash
+# the runner. Every text-capture subprocess call in this module routes here.
+# --------------------------------------------------------------------------
+def run_text(cmd, **kwargs):
+    kwargs.setdefault("capture_output", True)
+    kwargs["text"] = True
+    kwargs["encoding"] = "utf-8"
+    kwargs["errors"] = "replace"
+    return subprocess.run(cmd, **kwargs)
+
+
 def _on_rm_error(func, path, _exc):
     # Windows marks git object/pack files read-only; clear the bit and retry.
     try:
@@ -327,10 +346,8 @@ def assert_under_temp_root(path) -> Path:
 # Git helpers (fixture git-init / diff / log capture)
 # --------------------------------------------------------------------------
 def run_git(cwd: Path, *args, check: bool = True):
-    return subprocess.run(
+    return run_text(
         [GIT_BIN, "-C", str(cwd), *args],
-        capture_output=True,
-        text=True,
         check=check,
     )
 
@@ -427,7 +444,7 @@ def run_objective_grader(case: Case, fixture_dir: Path, result_json_path: Path, 
     script = case.objective_path()
     if script is None:
         return None, None
-    proc = subprocess.run(
+    proc = run_text(
         [
             sys.executable,
             str(script),
@@ -435,8 +452,6 @@ def run_objective_grader(case: Case, fixture_dir: Path, result_json_path: Path, 
             str(result_json_path),
             str(transcript_path) if transcript_path else "",
         ],
-        capture_output=True,
-        text=True,
         check=False,
     )
     if proc.returncode != 0:
@@ -491,7 +506,7 @@ def run_llm_judge(case: Case, diff_text: str, fixture_dir: Path, env: dict):
         JUDGE_MODEL,
         "--dangerously-skip-permissions",
     ]
-    proc = subprocess.run(cmd, cwd=str(fixture_dir), env=env, capture_output=True, text=True, check=False)
+    proc = run_text(cmd, cwd=str(fixture_dir), env=env, check=False)
     # Parse the OUTER result JSON first: a real haiku call was billed, so its
     # reported cost must be counted against the ceiling even when the inner
     # rubric reply is unparseable. Only an unparseable OUTER leaves cost unknown.
@@ -549,8 +564,8 @@ def run_trial(case: Case, arm: str, trial_idx: int, out_dir: Path, budget_state:
 
     start = time.monotonic()
     try:
-        proc = subprocess.run(
-            cmd, cwd=str(fixture_dir), env=env, capture_output=True, text=True,
+        proc = run_text(
+            cmd, cwd=str(fixture_dir), env=env,
             timeout=case.timeout_seconds, check=False,
         )
         stdout, stderr, exit_code, timed_out = proc.stdout, proc.stderr, proc.returncode, False
@@ -729,12 +744,21 @@ def build_summary_markdown(records, cases):
 # --------------------------------------------------------------------------
 # Baseline isolation (Strategy B): disable/enable installed dapperpowers
 # --------------------------------------------------------------------------
-def plugin_is_enabled() -> bool:
-    proc = subprocess.run([CLAUDE_BIN, "plugin", "list"], capture_output=True, text=True, check=False)
-    for block in proc.stdout.split("\n\n"):
+def _plugin_enabled_from_list(stdout) -> bool:
+    """Parse `claude plugin list` text for dapperpowers' enabled state.
+    Tolerates None/empty/whitespace stdout defensively: a decode failure or an
+    empty capture must return False, never raise (this is exactly where the
+    Windows cp1252 decode blocker previously produced None and crashed on
+    .split)."""
+    for block in (stdout or "").split("\n\n"):
         if PLUGIN_NAME in block and "Status:" in block:
             return "enabled" in block and "disabled" not in block.split("Status:")[1]
     return False
+
+
+def plugin_is_enabled() -> bool:
+    proc = run_text([CLAUDE_BIN, "plugin", "list"], check=False)
+    return _plugin_enabled_from_list(proc.stdout)
 
 
 class strategy_b_isolation:
@@ -745,7 +769,7 @@ class strategy_b_isolation:
     def __enter__(self):
         self.was_enabled = plugin_is_enabled()
         if self.was_enabled:
-            subprocess.run([CLAUDE_BIN, "plugin", "disable", PLUGIN_NAME], capture_output=True, text=True, check=False)
+            run_text([CLAUDE_BIN, "plugin", "disable", PLUGIN_NAME], check=False)
             # plugin_is_enabled() heuristically parses `plugin list` text; if that
             # format shifts, the disable may silently not take. Re-verify: a still-
             # enabled plugin means the installed dapperpowers stays live during the
@@ -764,7 +788,7 @@ class strategy_b_isolation:
 
     def __exit__(self, *exc):
         if self.was_enabled:
-            subprocess.run([CLAUDE_BIN, "plugin", "enable", PLUGIN_NAME], capture_output=True, text=True, check=False)
+            run_text([CLAUDE_BIN, "plugin", "enable", PLUGIN_NAME], check=False)
         return False
 
 
@@ -781,9 +805,9 @@ class strategy_b_isolation:
 def interpreter_has_pytest() -> bool:
     """True iff `sys.executable -m pytest --version` succeeds."""
     try:
-        proc = subprocess.run(
+        proc = run_text(
             [sys.executable, "-m", "pytest", "--version"],
-            capture_output=True, text=True, check=False,
+            check=False,
         )
     except OSError:
         return False
@@ -956,6 +980,33 @@ def self_test() -> int:
         and parsed["f"] == ["one", "two"]
     )
     check("YAML subset parser handles nested maps/seqs/flow", yaml_ok)
+
+    # 6. UTF-8 decode regression (Windows blocker). run_text must decode child
+    # output containing non-cp1252 bytes (0x9d, and a valid UTF-8 box-drawing
+    # sequence 0xe2 0x94 0x80) without raising UnicodeDecodeError and without
+    # returning None -- the exact failure that crashed plugin_is_enabled().
+    # Runs under the default (pytest-less) interpreter, zero API spend.
+    decode_ok = False
+    try:
+        emitter = r"import sys; sys.stdout.buffer.write(b'x\x9d\xe2\x94\x80y')"
+        rp = run_text([sys.executable, "-c", emitter], check=False)
+        decode_ok = (
+            isinstance(rp.stdout, str)
+            and rp.stdout.startswith("x")
+            and rp.stdout.endswith("y")
+        )
+    except UnicodeDecodeError:
+        decode_ok = False
+    check("run_text decodes non-cp1252 UTF-8 bytes without crashing", decode_ok)
+
+    # 7. plugin-list parser tolerates None/empty/whitespace stdout (the decode
+    # edge that previously produced None and raised on .split).
+    guard_ok = (
+        _plugin_enabled_from_list(None) is False
+        and _plugin_enabled_from_list("") is False
+        and _plugin_enabled_from_list("   \n\n  ") is False
+    )
+    check("plugin-list parser tolerates None/empty stdout", guard_ok)
 
     print()
     if failures:
