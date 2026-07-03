@@ -1,0 +1,122 @@
+# dapperpowers eval suite (v0.3.0)
+
+An A/B eval harness that measures, **per case**, whether the dapperpowers
+process beats a no-plugin baseline on **quality, dollars, and minutes** — over N
+trials, with objective grading primary and an LLM judge as a separate secondary
+signal.
+
+- **Runner:** [`run.py`](run.py) — Python 3 standard library only, Windows-first.
+- **Cases:** [`cases/`](cases/) — authored to the contract in
+  [`cases/README.md`](cases/README.md).
+- **Results:** `results/<timestamp>/` — gitignored; created on real runs.
+
+## How to run
+
+```
+# Discover cases and print the planned invocations. No CLI calls, $0.
+python evals/run.py --dry-run --case *
+
+# Self-test the runner (temp-root guard, case parsing, aggregation math).
+# Pure stdlib, zero CLI calls, zero spend.
+python evals/run.py --self-test
+
+# Real run of one case, plugin arm only, one trial, with a cost ceiling.
+python evals/run.py --case rate-limiter --arm plugin --trials 1 --max-cost-usd 5
+```
+
+### Flags
+
+| Flag | Meaning |
+|---|---|
+| `--case <glob>` | Glob over case directory names (default `*`). |
+| `--trials N` | Override each case's declared trial count. |
+| `--arm plugin\|baseline\|both` | Which arm(s) to run (intersected with the case's declared `arms`; default `both`). |
+| `--dry-run` | Scaffold into temp + print planned invocations, then stop. Zero spend. |
+| `--max-cost-usd X` | Soft cumulative ceiling: stop launching new trials once reported cost exceeds X. |
+| `--self-test` | Run the stdlib self-tests and exit. No CLI calls. |
+
+### What one trial does
+
+1. Scaffolds a fresh fixture into an OS-temp dir (the runner **hard-refuses** any
+   working dir outside the OS temp root) and `git init`s + commits the seed.
+2. Invokes headless `claude -p "<prompt>" --output-format json --model <model>
+   --dangerously-skip-permissions` in that fixture. The `plugin` arm adds
+   `--plugin-dir <repo-root>`; the `baseline` arm does not.
+3. Captures the result JSON (`total_cost_usd`, `duration_ms`, `session_id`,
+   per-model usage), the fixture's `git diff`/`git log`, and the session
+   transcript (located by `session_id`).
+4. Runs the case's **objective grader** (primary, 0..1 score) and, if the case
+   declares one, a **separate LLM judge** (one `claude -p --model haiku` call over
+   the diff + `criteria.md`). The judge score is reported separately and is
+   **never blended** into the objective score.
+5. Records whether the plugin pipeline **engaged** (case-declared regex greps over
+   the transcript) — auto-trigger fidelity is itself a metric.
+
+Aggregation writes `results/<timestamp>/summary.md` (per case × arm:
+mean/min/max quality, mean cost, mean minutes, engagement rate, and the
+plugin-minus-baseline delta) plus per-trial JSON and diffs.
+
+## Baseline isolation: Strategy **B** (plugin disable/enable)
+
+Both arms must be provably isolated from the user's installed copy of
+dapperpowers. Two strategies were probed with one cheap `claude -p "reply OK"
+--model haiku --output-format json` call each (probe budget: two haiku calls).
+
+**Strategy A — pristine temp `CLAUDE_CONFIG_DIR`: FAILED (headless auth does not
+survive an empty config dir).** Cost $0 (failed before any API call):
+
+```json
+{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login",
+ "session_id":"dd622dbe-658e-4146-b077-3fca2ad4ebf1","total_cost_usd":0,"modelUsage":{}}
+```
+
+**Strategy B — `claude plugin disable dapperpowers` around the run: SUCCEEDED.**
+Ran with dapperpowers disabled, then re-enabled to restore prior state. Exit 0:
+
+```json
+{"type":"result","subtype":"success","is_error":false,"duration_ms":3110,"num_turns":1,
+ "result":"OK. Ready to assist with the dapperskills project.",
+ "session_id":"3f948f8c-1dcf-4549-8dc4-2d89f694bfbe","total_cost_usd":0.044153,
+ "modelUsage":{"claude-haiku-4-5-20251001":{"inputTokens":10,"outputTokens":171,
+ "cacheCreationInputTokens":21644,"costUSD":0.044153}}}
+```
+
+**The runner uses Strategy B.** For real runs it wraps the whole run in a context
+manager (`strategy_b_isolation`) that:
+
+- records whether the user-installed `dapperpowers` is enabled,
+- disables it for the entire run so **neither** arm sees the installed copy (the
+  `plugin` arm re-introduces this repo's v0.3 via `--plugin-dir`, avoiding a
+  double-load of two plugin versions),
+- re-enables it on exit, restoring the prior state.
+
+`--dry-run` and `--self-test` never touch global plugin state.
+
+**Caveat:** Strategy B disables *dapperpowers* specifically; other user-scope
+plugins/skills remain enabled. They do not implement the brainstorm → plan →
+implement → verify contract under measurement, so contamination of the measured
+behavior is minimal — but the baseline is "stock harness minus dapperpowers,"
+not "empty config." Strategy A would have isolated from everything but breaks
+headless auth, as the probe above shows.
+
+## Expected cost per trial
+
+Not yet measured against a real case — Tasks 2–3 author the cases and the build's
+verify gate runs exactly one smoke trial to fill this in. The only measured
+figure so far is the isolation probe: a trivial haiku turn reported
+**$0.044153** (dominated by ~21.6k tokens of system-prompt cache creation).
+Full-model (`opus`) pipeline trials will cost substantially more; use
+`--max-cost-usd` and per-case `max_budget_usd` as guardrails. This section is
+updated with real numbers after the first smoke trial.
+
+## Honest caveats
+
+- **N is small by design** — the suite is directional, not statistically
+  significant. Reported as mean/min/max only.
+- **Scripted persona ≠ real interactivity.** Cases that need dialogue embed a
+  persona block so the pipeline runs unattended; this approximates a real user.
+- **The LLM judge is secondary and biased** (same model family judging its own
+  family). Objective checks are primary; the judge score is reported separately
+  and never blended.
+- **`--dangerously-skip-permissions` is used**, but only inside scaffolded temp
+  fixtures. The temp-root guard is the containment.
