@@ -466,7 +466,12 @@ def run_llm_judge(case: Case, diff_text: str, fixture_dir: Path, env: dict):
     criteria_path = case.judge_path()
     if criteria_path is None:
         return None, None, 0.0
-    criteria = criteria_path.read_text(encoding="utf-8")
+    # A case may declare graders.judge but ship no (readable) criteria.md; a bad
+    # read must degrade this trial's judge to ungraded, never abort the run.
+    try:
+        criteria = criteria_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return None, {"judge_error": f"criteria unreadable: {exc}"}, 0.0
     prompt = (
         f"{criteria}\n\n"
         "---\n"
@@ -487,14 +492,20 @@ def run_llm_judge(case: Case, diff_text: str, fixture_dir: Path, env: dict):
         "--dangerously-skip-permissions",
     ]
     proc = subprocess.run(cmd, cwd=str(fixture_dir), env=env, capture_output=True, text=True, check=False)
+    # Parse the OUTER result JSON first: a real haiku call was billed, so its
+    # reported cost must be counted against the ceiling even when the inner
+    # rubric reply is unparseable. Only an unparseable OUTER leaves cost unknown.
     try:
         outer = json.loads(proc.stdout)
-        judge_cost = float(outer.get("total_cost_usd") or 0.0)
-        text = outer.get("result", "")
+    except json.JSONDecodeError:
+        return None, {"judge_error": "unparseable outer result", "stdout": proc.stdout[:2000]}, 0.0
+    judge_cost = float(outer.get("total_cost_usd") or 0.0)
+    text = outer.get("result", "")
+    try:
         match = re.search(r"\{.*\}", text, re.DOTALL)
         parsed = json.loads(match.group(0)) if match else {}
     except (json.JSONDecodeError, AttributeError):
-        return None, {"judge_error": "unparseable", "stdout": proc.stdout[:2000]}, 0.0
+        return None, {"judge_error": "unparseable rubric reply", "text": str(text)[:2000]}, judge_cost
     return parsed.get("score"), parsed.get("detail"), judge_cost
 
 
@@ -735,12 +746,66 @@ class strategy_b_isolation:
         self.was_enabled = plugin_is_enabled()
         if self.was_enabled:
             subprocess.run([CLAUDE_BIN, "plugin", "disable", PLUGIN_NAME], capture_output=True, text=True, check=False)
+            # plugin_is_enabled() heuristically parses `plugin list` text; if that
+            # format shifts, the disable may silently not take. Re-verify: a still-
+            # enabled plugin means the installed dapperpowers stays live during the
+            # BASELINE arm, contaminating the plugin-minus-baseline delta (the
+            # suite's entire deliverable). Warn loudly rather than measure a lie.
+            if plugin_is_enabled():
+                print(
+                    "  WARNING: `claude plugin disable dapperpowers` did not take "
+                    "effect (plugin still reports enabled). The BASELINE arm may be "
+                    "CONTAMINATED by the installed dapperpowers, understating the "
+                    "plugin-minus-baseline delta. Investigate before trusting these "
+                    "results.",
+                    file=sys.stderr,
+                )
         return self
 
     def __exit__(self, *exc):
         if self.was_enabled:
             subprocess.run([CLAUDE_BIN, "plugin", "enable", PLUGIN_NAME], capture_output=True, text=True, check=False)
         return False
+
+
+# --------------------------------------------------------------------------
+# Pre-spend prerequisite check: pytest-based objective graders
+#
+# Objective graders are spawned with `sys.executable` (the interpreter that
+# launched run.py). Some graders shell out to pytest; if this interpreter lacks
+# pytest they exit non-zero and the trial's objective_score is recorded as null
+# -- silently, AFTER the money for that trial is already spent. Surface it once,
+# before the run loop, without ever aborting tier-1 selections whose graders do
+# not need pytest.
+# --------------------------------------------------------------------------
+def interpreter_has_pytest() -> bool:
+    """True iff `sys.executable -m pytest --version` succeeds."""
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "--version"],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return False
+    return proc.returncode == 0
+
+
+def cases_needing_pytest(cases):
+    """Names of queued cases whose objective grader references pytest, detected
+    by scanning the grader source (the runner cannot otherwise know a grader's
+    prerequisites). Missing/unreadable grader files count as no dependency."""
+    needing = []
+    for case in cases:
+        path = case.objective_path()
+        if not path or not path.exists():
+            continue
+        try:
+            src = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if "pytest" in src:
+            needing.append(case.name)
+    return needing
 
 
 # --------------------------------------------------------------------------
@@ -958,6 +1023,21 @@ def main(argv=None) -> int:
     out_dir = RESULTS_DIR / timestamp
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"\nWriting results to {out_dir}")
+
+    # Pre-spend advisory (non-fatal): if any queued case's objective grader needs
+    # pytest and this interpreter lacks it, those cases will record objective_score
+    # =null. Emitted once, before any spend. Tier-1-only selections (no pytest-based
+    # grader) never trigger this -- the run proceeds unchanged.
+    pytest_cases = cases_needing_pytest(cases)
+    if pytest_cases and not interpreter_has_pytest():
+        print(
+            f"  ADVISORY: this interpreter ({sys.executable}) has no pytest; the "
+            f"objective grader(s) for {', '.join(pytest_cases)} will exit non-zero "
+            "and record objective_score=null for every trial (both arms). Re-launch "
+            "run.py with a pytest-equipped interpreter to grade these cases. See "
+            "evals/README.md ('Prerequisites').",
+            file=sys.stderr,
+        )
 
     records = []
     with strategy_b_isolation():
