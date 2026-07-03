@@ -54,4 +54,7 @@
 3. README flow table gains the `/dapperpowers:debug` row.
 **Tests to cover:** n/a (docs).
 **Verify with:** `wc -l skills/debug/SKILL.md` ≤ 80; `grep -l debug agents/*.md` → both implementer files; `grep -c dapperpowers:debug README.md` ≥ 1.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commit 8667b82; review: SPEC PASS, QUALITY APPROVED
+  - Minor (deferred to branch review): agents say "follow `/dapperpowers:debug`" but their tools include no Skill tool — works because the five elements are inlined, but the framing deserves a conscious choice.
+  - Minor (deferred to branch review): the source's pattern-analysis move (find a working example, diff against it) was dropped despite 37 lines of headroom — high value at attempt two.
+  - Minor (deferred to branch review): no exit for flaky/environmental failures — they funnel into the three-attempt BLOCKED path (safe but lossy).
