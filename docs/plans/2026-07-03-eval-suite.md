@@ -44,7 +44,12 @@
 4. `python evals/run.py --dry-run --case brainstorm*` and `--case implement*` both discover, scaffold, and plan correctly, exit 0, $0.
 **Tests to cover:** grader scripts each ship a `--self-test` on canned inputs (a transcript fixture; a scaffolded repo), asserting known scores.
 **Verify with:** both graders' `--self-test` pass; runner `--dry-run` on both cases exits 0.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commit 62196e0; review: SPEC PASS, QUALITY APPROVED; {main,master} auto-detect adjudication endorsed
+  - Minor (deferred to branch review): brainstorm grader can misdetect a long early message as the design boundary (compliant session → 0.0); mitigated here by the empty fixture, but fragile.
+  - Minor (deferred to branch review): a turn with both a prose "?" and an AskUserQuestion call double-counts as multi-question.
+  - Minor (deferred to branch review): "?"-group counting can credit rhetorical questions, slightly inflating shallow sessions; LLM judge is the backstop.
+  - Minor (deferred to branch review): hosts whose init.defaultBranch is neither main nor master get a false-pass path (0.7) in branch-safety; implicit host precondition worth one doc line.
+  - Minor (deferred to branch review): brainstorm prompt describes an existing tool but the fixture is empty — nothing for §1 context exploration to explore; acceptable isolation trade-off.
 
 ### Task 3: Tier-2 outcome case (the A/B)
 **Agent:** implementer
