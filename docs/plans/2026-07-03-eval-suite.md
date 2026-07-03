@@ -63,4 +63,7 @@
 5. `python evals/run.py --dry-run --case rate-limiter` exits 0, $0; scaffold self-test proves the seeded suite passes pre-change and the held-out traps FAIL pre-change (red half of red-green: the traps must be unmet before any implementation).
 **Tests to cover:** scaffold `--self-test` (seed suite green, holdout red); objective grader `--self-test` on a canned "perfect solution" fixture (score 1.0) and the untouched fixture (score < 1.0 with all three traps red).
 **Verify with:** both `--self-test`s pass; runner `--dry-run --case rate-limiter` exits 0.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commit ebf74a7; review: SPEC PASS (all 6 ACs MET, traps verified by hand across seeded/naive/perfect states), QUALITY APPROVED (no Critical/Important). First session where the plugin's `dapperpowers:implementer`/`task-reviewer` agents are registered — both honored their `opus`/`high` definitions.
+  - Minor (deferred to branch review): verbatim helper duplication (`_on_rm_error`, `_pytest_available`, `_run_pytest`) between `scaffold.py` and `graders/objective.py`; matches the tier-1 self-contained case pattern — a shared module would couple case files.
+  - Minor (deferred to branch review): `objective.py:_load_scaffold` inserts `CASE_DIR` into `sys.path` without restoring it (reached only in `--self-test`; harmless in the short-lived process).
+  - Minor (deferred to branch review): running pytest with the fixture on `PYTHONPATH` may create `fixture/__pycache__` post-diff-capture — cosmetic, cannot affect scoring.
