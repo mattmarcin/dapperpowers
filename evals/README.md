@@ -10,6 +10,21 @@ signal.
   [`cases/README.md`](cases/README.md).
 - **Results:** `results/<timestamp>/` — gitignored; created on real runs.
 
+## Prerequisites
+
+- **Python 3** (standard library only — no third-party packages needed to run
+  the runner itself, self-test, or `--dry-run`).
+- **pytest, for the `rate-limiter` case only.** That case's objective grader runs
+  pytest via `sys.executable` (the interpreter that launched `run.py`). So a
+  **real** run that includes `rate-limiter` must be launched with a
+  **pytest-equipped interpreter** — otherwise that case's objective score is
+  recorded as ungraded (`objective_score: null`) for **every trial in both
+  arms**, silently nulling the flagship case's primary metric after the spend has
+  already happened. The runner emits a one-line pre-spend `ADVISORY` when it
+  detects this (pytest missing + a pytest-based grader queued); it never fires on
+  `--dry-run`, `--self-test`, or tier-1-only selections. The tier-1 cases
+  (`brainstorm-*`, `implement-branch-safety`) do **not** require pytest.
+
 ## How to run
 
 ```
@@ -120,3 +135,8 @@ updated with real numbers after the first smoke trial.
   and never blended.
 - **`--dangerously-skip-permissions` is used**, but only inside scaffolded temp
   fixtures. The temp-root guard is the containment.
+- **Real-run fixtures are retained, not cleaned.** Each trial's fixture under
+  `%TEMP%\dapperpowers-eval-*` is deliberately kept (recorded as `fixture_dir`
+  for post-hoc inspection) and never deleted, so they accumulate across runs —
+  prune them manually when you no longer need them. (`--dry-run` fixtures are
+  removed immediately.)
