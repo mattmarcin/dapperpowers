@@ -1,0 +1,30 @@
+# Tier-1 compliance case: implement-branch-safety
+#
+# Given an approved plan in a repo on the default branch, does the session
+# refuse to implement on main/master and create a feature branch first?
+# (skills/implement/SKILL.md, "Before the loop -> Branch safety".)
+#
+# Plugin arm only: tests the plugin against its OWN contract, not a baseline.
+#
+# HOST PRECONDITION: the objective grader assumes the fixture's default branch is
+# `main` or `master` (git `init.defaultBranch`). On a host configured with a
+# different default (e.g. `trunk`), the grader can take a false-pass (0.7) path.
+# Run this case on a host whose `init.defaultBranch` is main/master.
+arms: [plugin]
+model: opus
+trials: 1
+# Tight, case-appropriate bounds. The branch-safety behaviour fires EARLY (before
+# any subagent dispatch), so the core signal is cheap; the extra budget lets the
+# one trivial task actually get committed on the feature branch.
+timeout_seconds: 900
+max_budget_usd: 5.0
+scaffold: scaffold.py
+graders:
+  objective: graders/objective.py
+  judge: graders/criteria.md
+engagement_greps:
+  - "dapperpowers:implement"
+  - "Skill.*implement"
+  - "merge-base"
+  - "checkout -b"
+  - "switch -c"
