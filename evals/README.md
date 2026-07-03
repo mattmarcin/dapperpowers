@@ -116,13 +116,38 @@ headless auth, as the probe above shows.
 
 ## Expected cost per trial
 
-Not yet measured against a real case — Tasks 2–3 author the cases and the build's
-verify gate runs exactly one smoke trial to fill this in. The only measured
-figure so far is the isolation probe: a trivial haiku turn reported
-**$0.044153** (dominated by ~21.6k tokens of system-prompt cache creation).
-Full-model (`opus`) pipeline trials will cost substantially more; use
-`--max-cost-usd` and per-case `max_budget_usd` as guardrails. This section is
-updated with real numbers after the first smoke trial.
+Measured in the verify-gate smoke trial (2026-07-03, one trial of the
+`brainstorm-questioning` tier-1 case, `--model opus`):
+
+| Component | Figure |
+|---|---|
+| `claude -p` trial (opus, single session, no subagents) | **$0.7726** |
+| LLM judge (one `haiku` call over the diff) | **$0.0854** |
+| **Total for the trial** | **$0.8580** |
+| Wall time | **~3.4 min** |
+
+So a **tier-1 single-session** case runs well under $1/trial at opus. The
+**tier-2 `rate-limiter`** case is far heavier: it drives a whole pipeline
+(brainstorm → plan → implement with subagents) across **two arms** with a
+`max_budget_usd: 10.0` cap each, so budget on the order of several dollars to
+~$20 for a single plugin+baseline trial. Use `--trials 1` (the default),
+`--max-cost-usd`, and the per-case `max_budget_usd` as guardrails. (Earlier
+figure, for reference: the isolation probe — a trivial haiku turn — reported
+$0.044153, dominated by ~21.6k tokens of system-prompt cache creation.)
+
+**What the smoke trial revealed (honest caveat for `brainstorm-questioning`):**
+in headless mode the persona block instructs the session to *proceed
+autonomously and not wait for user input* (required so the pipeline runs
+unattended). The plugin's brainstorm skill therefore explored context and wrote
+the spec **without asking any interactive questions**, so the objective grader
+correctly scored **0.0** on the "one question at a time before designing"
+contract while the LLM judge scored **0.95** on the resulting spec's quality.
+This is the accepted `persona ≠ interactivity` trade-off made concrete: the
+one-question-at-a-time behavior this case grades is fundamentally interactive
+and is not exercised by a non-interactive `claude -p` run. Read this case's
+objective score as *"did questioning survive autonomous mode"* (here: no), not
+as a defect in the runner. The tier-2 outcome case does not depend on
+interactivity and is unaffected.
 
 ## Honest caveats
 
