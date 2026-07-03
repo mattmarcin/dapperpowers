@@ -26,7 +26,12 @@
 4. Manifests read 0.3.0 and parse; `evals/results/` gitignored.
 **Tests to cover:** `evals/run.py` self-test mode (`--self-test`): temp-root guard rejects a non-temp dir; case discovery parses a synthetic case; aggregation math (mean/min/max, delta) verified on canned trial JSON. Pure stdlib, no CLI calls.
 **Verify with:** `python evals/run.py --self-test` → all checks pass, exit 0; `python evals/run.py --dry-run` → exit 0; `python -c "import json; [json.load(open(p)) for p in ['.claude-plugin/plugin.json','.claude-plugin/marketplace.json']]"` → no error.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete — commits b87ba56 + fix 171e49b (grader exit-code contract); review SPEC PASS, Important finding fixed and re-review PASSED on the reviewer's own repro
+  - Minor (deferred to branch review): `run_llm_judge` has no subprocess timeout — a hung judge call blocks the run.
+  - Minor (deferred to branch review): `make_fixture` leaks the temp fixture dir if a scaffold raises (no try/finally).
+  - Minor (deferred to branch review): `--max-cost-usd` ceiling breaks only the inner trials loop — re-prints the ceiling message per remaining arm/case (safe, noisy).
+  - Minor (deferred to branch review): `plugin_is_enabled` heuristically parses `claude plugin list` text; a CLI format change could silently let the installed plugin contaminate the baseline arm.
+  - Minor (informational): main/judge prompts passed as single argv — fine for `claude.EXE` (~32k limit), would break under a `.cmd` shim (8k).
 
 ### Task 2: Tier-1 compliance cases
 **Agent:** implementer
