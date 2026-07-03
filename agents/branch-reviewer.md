@@ -1,7 +1,8 @@
 ---
 name: branch-reviewer
 description: Reviews a whole dapperpowers branch for coherence against the spec - seams between tasks, spec drift, and triage of accumulated Minor findings. Read-only; never edits files. Dispatched once, fresh, after the last task.
-model: fable
+model: inherit
+effort: xhigh
 tools: Read, Grep, Glob, Bash
 ---
 

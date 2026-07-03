@@ -193,3 +193,12 @@ Minor findings deferred to branch review: (1) placeholder naming drifts across t
 3. **Reviewer-per-task cost.** Two Opus dispatches per task is the chosen trade; large tasks are the mitigation. If the shakedown shows reviews of small mechanical diffs wasting tokens, add a planner option to mark a task `review: orchestrator` for inline Fable review.
 4. **Windows-first environment.** No shell scripts in v1 (superpowers needed polyglot hooks; we avoid the problem by using file handoffs and git commands the orchestrator runs itself).
 5. **Skill auto-trigger scope.** Should `brainstorm` fire automatically on any creative request (superpowers-style "MUST use before any creative work") or only when invoked? v1: auto-suggest via description but never hard-gate; revisit after real usage.
+
+---
+
+## v0.2 amendment (2026-07-03)
+
+v0.2.0 (spec: `docs/specs/2026-07-02-opus-first.md`) supersedes two v1 statements above, ahead of Fable leaving subscriptions:
+
+- **Decision #6's Fable prerequisite is retired.** The rule is now: run the orchestrating session on the strongest model available — Fable if you have it — at high effort; Opus 4.8 is the expected default. `agents/branch-reviewer.md` is `model: inherit`, `effort: xhigh` (rides the session model; pin it to a specific model if you want otherwise).
+- **The judgment the design delegated to Fable is now explicit**: adjudication rubric and mandatory fix re-check in the implement skill, input-classes + self-diff-read in the implementer contracts, a fifth skill (`debug`), and model·effort dispatch titles for oversight.
