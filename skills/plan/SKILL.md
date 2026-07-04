@@ -48,14 +48,16 @@ Every task uses exactly this shape:
 **Acceptance criteria:** numbered, binary-checkable statements
 **Tests to cover:** test names + the behavior each proves (not test code)
 **Verify with:** exact commands + expected output
+**Fallback:** <agent-tier>  <!-- optional -->
 - [ ] implemented, reviewed, complete
 ```
 
-All six fields plus the checkbox are required on every task.
+All six fields above plus the checkbox are required on every task; `**Fallback:**` is the one optional field.
 - **Interfaces** is how an implementer who sees only their own task learns the exact names and types neighboring tasks expose. Use real signatures, not descriptions.
 - **Acceptance criteria** must be binary — each statement is either demonstrably true or not.
 - **Tests to cover** names tests and the behavior each proves; it is not test code.
 - **Verify with** gives commands the orchestrator can run and the output that means pass.
+- **Fallback** (optional) names an `<agent-tier>` to re-dispatch this task on if its primary dispatch fails on quota. It is forward-scaffolding: the implement skill already honors it, but its active use is deferred to the codex phase, so leave it off unless a task genuinely needs a named fallback tier. Its presence never relaxes the six required fields.
 
 ## No placeholders
 
@@ -72,6 +74,10 @@ After drafting the whole plan, re-read the spec with fresh eyes and fix issues i
 1. **Coverage:** every spec requirement maps to a task. List gaps and add tasks for them.
 2. **Placeholders:** scan for the patterns above. Fix each.
 3. **Interface consistency:** names and types in later tasks' Consumes match earlier tasks' Produces exactly. A `clearLayers()` in Task 3 that becomes `clearFullLayers()` in Task 7 is a bug.
+
+## Plan review — optional oracle point
+
+After the self-review, optionally run one bounded `plan-review` pass over the drafted plan and any genuine architecture forks it leaves open — a fork being a real design branch the plan could take two ways, not a choice already settled. It is a single one-shot oracle pass — run it on Fable if available, otherwise the session model — fed a compiled dossier of at most ~50k tokens: the plan, the spec's goal and constraints, and the competing options at each fork. The session gathers that dossier, the oracle judges it; the pass does near-zero tool calls of its own and never re-explores the tree. It pressure-tests the task boundaries, the interface seams between tasks, and each fork's trade-offs, and you fold its findings back inline — resolving forks into the plan, never deferring a design decision to an implementer.
 
 ## Handoff
 

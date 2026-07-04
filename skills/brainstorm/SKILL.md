@@ -54,7 +54,11 @@ Read the written spec with fresh eyes and fix issues inline — no re-review, ju
 - **Ambiguity:** any requirement readable two ways — pick one and make it explicit.
 - **Scope:** still one coherent spec, or does it need decomposition?
 
-## 10. Handoff
+## 10. Spec critique — optional oracle gate
+
+After the self-review, optionally run one bounded `spec-critique` pass to harden the near-final spec before handoff. It is a single one-shot oracle pass — run it on Fable if available, otherwise the session model at high effort — fed a compiled dossier of at most ~50k tokens: the drafted spec, the design decisions it rests on, and the project constraints in force. The session gathers that dossier, the oracle judges it; the pass does near-zero tool calls of its own and never re-explores the tree. It critiques the spec for the failures a fresh author misses — hidden ambiguity, unstated assumptions, contradictions, thin or unfalsifiable requirements — and you fold its findings back inline. This gate never reopens the one-question-at-a-time dialogue and never adds a second approval: the single approval gate in §7 stays the only gate the user answers.
+
+## 11. Handoff
 
 Commit the spec with a plain, path-scoped git operation (`git add docs/specs/<file>.md` then `git commit -m "docs: spec for <topic>" -- docs/specs/<file>.md`), then offer the next step:
 

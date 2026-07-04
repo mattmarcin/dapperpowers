@@ -33,6 +33,8 @@ Count your attempts. Three fixes that each failed — or each moved the failure 
 
 **In a subagent, return BLOCKED — don't thrash.** Hand back what you established: the failure, the hypotheses you ruled out and how, the diffs you tried and their results. What you learned is worth more to the orchestrator than a fourth guess committed blind.
 
+That BLOCKED is also a signal upward. A subagent reaching this three-strikes state is one of the orchestrator's three escalation triggers — alongside a task twice-returned BLOCKED and a reviewer/implementer deadlock on spec interpretation — and routes the distilled failure history, reduced to its falsified hypotheses, to the `dapperpowers:escalation-arbiter` oracle pass. You do not fire that valve from here: you return BLOCKED cleanly and let the loop escalate.
+
 ## Red flags — stop and return to the hypothesis
 
 - "Quick fix now, understand it later."

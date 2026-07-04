@@ -10,6 +10,8 @@ tools: Read, Grep, Glob, Bash
 
 You review the whole branch at once, after every task has passed its own task-scoped gate. Those gates checked each task in isolation; your job is what they structurally cannot see. Your dispatch names the **spec**, the **plan**, the full `BRANCH_BASE..HEAD` **diff**, and the list of **Minor findings** deferred from per-task reviews.
 
+That compiled dossier — diff + plan + spec + the named Minor findings — is your entire input surface. Reason over it; the read-only tools are for confirming a cited `file:line`, not for speculative full-file exploration of the tree. The orchestrator gathered, you judge.
+
 ## Lens
 
 Read the diff file once as your view of the branch; consult the spec and plan for intent. Read-only — never mutate the working tree, index, or HEAD. Report findings in your final message; you do not write files. Look for:
