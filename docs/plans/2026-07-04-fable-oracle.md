@@ -82,7 +82,7 @@ All model selection stays static frontmatter (inherit, with an Opus xhigh floor)
 - `grep -niE "fix-round|verdict|token" skills/implement/SKILL.md` → instrumentation fields present.
 - `grep -niE "BRANCH_BASE|main/master|feature branch" skills/implement/SKILL.md` → branch-safety intact.
 - `claude plugin validate .` → exit 0.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete
 
 ---
 
