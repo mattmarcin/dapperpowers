@@ -9,7 +9,7 @@
     {
       "name": "dapperpowers",
       "description": "Distilled brainstorm → plan → implement → verify development flow with subagent orchestration",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "./",
       "author": {
         "name": "Matt Marcin",

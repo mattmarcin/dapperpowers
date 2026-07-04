@@ -1,7 +1,7 @@
 {
   "name": "dapperpowers",
   "description": "Distilled brainstorm → plan → implement → verify development flow. Opus 4.8 orchestrates and adjudicates, fresh Opus subagents implement and review per task, and a fresh subagent reviews the whole branch at xhigh.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "Matt Marcin",
     "email": "m@mattmarcin.com"
