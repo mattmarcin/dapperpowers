@@ -43,7 +43,7 @@ All model selection stays static frontmatter (inherit, with an Opus xhigh floor)
 - `grep -n "v0.2.0" README.md` → no matches (exit 1 = pass).
 - `grep -niE "oracle|holds the loop|metered" README.md` → matches present.
 - `claude plugin validate .` → exit 0.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete
 
 ---
 
