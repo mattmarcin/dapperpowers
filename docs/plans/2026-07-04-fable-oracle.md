@@ -113,4 +113,7 @@ All model selection stays static frontmatter (inherit, with an Opus xhigh floor)
 - `grep -niE "escalation-arbiter|escalation trigger|three-strikes" skills/debug/SKILL.md` → present.
 - `grep -niE "dossier|diff \+ plan \+ spec|no speculative|input surface" agents/branch-reviewer.md` → present; `grep -niE "model: inherit|effort: xhigh" agents/branch-reviewer.md` → present.
 - `claude plugin validate .` → exit 0.
-- [ ] implemented, reviewed, complete
+- [x] implemented, reviewed, complete
+
+**Minor findings deferred to branch review:**
+- `skills/plan/SKILL.md` — the `plan-review` oracle point omits the effort level, whereas the parallel `spec-critique` gate in brainstorm states "the session model at high effort." Add "at high effort" for symmetry between the two oracle points. Polish only.
