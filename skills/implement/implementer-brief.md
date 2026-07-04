@@ -3,6 +3,11 @@ Template for a task's brief file. The implement skill renders it — filling eve
 {{SLOT}} — and writes the result to the task's brief file in the scratchpad. The
 implementer reads that file first; the dispatch prompt only points at it. Leave no
 {{SLOT}} unfilled. Interfaces = "None — this is the first task." when nothing precedes it.
+
+This rendered brief is the implementer's compiled dossier: keep it self-contained and
+bounded (~50k tokens). Fill the slots with curated file:line excerpts and the exact
+values the task needs, not the whole tree — the implementer works from this dossier,
+not from speculative full-file exploration.
 -->
 
 # Task Brief: {{TASK_NAME}}

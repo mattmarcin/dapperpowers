@@ -9,6 +9,16 @@ Execute a dapperpowers plan by dispatching a fresh implementer per task, reviewi
 
 Work from the plan doc in `docs/plans/`. Read it once, in full, before anything else. If none exists, send the user to `/dapperpowers:plan`.
 
+## Opus loop, Fable oracle
+
+The orchestrating session — this loop, the adjudication of every reviewer verdict, and the fix re-checks — runs on subscription Opus by default. Fable, or the strongest metered model you have, is never the loop-holder; it is reached only as a **bounded oracle pass**: a one-shot dispatch fed a compiled dossier that judges and returns, after which the loop resumes on Opus. There are four oracle points across the flow — `spec-critique`, `plan-review`, `escalation`, and `final-review`; this skill owns the last two (`escalation`, under **Status handling and escalation**, and `final-review`, the whole-branch review after the last task).
+
+**Dossier discipline (every oracle and reviewer dispatch).** The orchestrator gathers, the oracle judges: an oracle pass does near-zero tool calls of its own. You compile the input surface into one dossier of at most ~50k tokens — the question, the acceptance criteria, curated `file:line` excerpts, any prior failed attempts reduced to their falsified hypotheses, and the constraints — and the pass reasons over that dossier, not over the live tree.
+
+**Fable cost discipline.** Fable is metered extra usage and each pass pays cache-read on the dossier it is handed, so make every pass earn its keep: cluster temporally-adjacent oracle passes into a single session rather than paying setup per pass, and constrain every oracle or review input surface to the compiled dossier — diff + plan + spec + the named findings — with no speculative full-file exploration on the oracle's side.
+
+**Model selection is static.** Oracle, escalation, and review passes ride the session model — the Opus floor via `model: inherit`, or Fable when you run that pass on a Fable session — at the effort their agent definition states. There is no conditional or fallback model frontmatter; a pass never hard-fails because Fable is absent, it simply runs on the Opus floor. If a task block carries an optional `**Fallback:** <agent-tier>` field, honor it when a dispatch fails on quota: re-dispatch that task on the named tier rather than stalling.
+
 ## Recovery first (compaction-safe)
 
 Conversation memory does not survive compaction; the committed plan file and `git log` do. **On every start** — and after any compaction — read the plan's task checkboxes and `git log --oneline`. A task whose box is checked is DONE: never re-dispatch it. Resume at the first unchecked task. Trust the plan file and git history over recollection; re-dispatching completed tasks is the most expensive failure there is.
@@ -41,7 +51,7 @@ For each unchecked task, in order:
    - **Stylistic finding → the codebase's existing convention governs.** Match what the surrounding code already does; a reviewer's taste does not override an established pattern.
    - **No finding is accepted or dismissed without its evidence.** A bare assertion — from reviewer or implementer — is not adjudicable; require the proof or set the finding aside.
 6. **Route fixes.** Critical/Important findings → **SendMessage to the same implementer subagent** (continuation, context intact — never a silent retry) with the findings. The fix report must contain the covering tests, the exact command, and its output; apply the **Fix re-check** below, then **re-dispatch the reviewer only once all three are present** (test-evidence gate). Minor findings → append under the task block in the plan file for branch-review triage.
-7. **Both verdicts clean** → check the task's box `- [x]` (any Minor findings were already appended under its block in step 6) and commit the plan file by explicit path: `git commit -m "docs: complete Task N" -- <plan-file>`. Then move to the next task.
+7. **Both verdicts clean** → check the task's box `- [x]` (any Minor findings were already appended under its block in step 6) and record the task's **instrumentation ledger line** under its block — the agent tier it ran on, both reviewer verdicts, the fix-round count, and per-model token totals when available — then commit the plan file by explicit path: `git commit -m "docs: complete Task N" -- <plan-file>`. The committed plan file is the ledger. Then move to the next task.
 
 ## Fix re-check (before any re-review or fix-wave close)
 
@@ -52,12 +62,13 @@ After any fix commit — per-task (step 6) or branch-review fix wave — and bef
 - **DONE_WITH_CONCERNS:** read the concerns before review. Address correctness/scope doubts first; note pure observations and proceed.
 - **NEEDS_CONTEXT:** answer via SendMessage and let the same agent continue — do not restart it.
 - **BLOCKED:** never retry unchanged. An `implementer-lite` task that is BLOCKED or fails review twice re-dispatches on `implementer` (fresh brief, same requirements). An `implementer` task that is BLOCKED or twice-failed goes back to the plan or the user — there is no higher implementation tier. Splitting an over-large task is also valid.
+- **Escalation valve.** Fire a bounded `escalation` oracle pass on exactly three objective triggers, and no others: (i) an implementer returns BLOCKED twice on the same task, (ii) a reviewer and implementer deadlock on spec interpretation, (iii) the debug skill reaches its three-strikes state. On any of these, compile a **distilled dossier** — the failure history reduced to its falsified hypotheses, or the two opposing positions with the evidence each cites, plus the acceptance criteria and constraints — and dispatch `dapperpowers:escalation-arbiter`. It returns a decision artifact; apply that decision and record it. Do not invent other escalation triggers; anything outside these three stays in-loop.
 - **Continuous execution:** no "should I continue?" between tasks. Stop only for an unresolvable BLOCKED, a plan contradiction needing the user, or completion.
 
 ## After the last task
 
 1. Build the whole-branch diff: `git log/diff --stat/diff` for `BRANCH_BASE..HEAD` → one file.
-2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (the strongest-available reviewer, xhigh) by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings.
+2. Dispatch a **fresh** `dapperpowers:branch-reviewer` (the strongest-available reviewer, xhigh) — this is the `final-review` oracle pass — by rendering `branch-review-brief.md`: spec path, plan path, the `BRANCH_BASE..HEAD` diff file, and the accumulated Minor findings. That rendered brief is its compiled dossier; the pass judges the branch from it, not from speculative full-file exploration.
 3. Its findings are the decision-#7 **exception**: route them to **one fresh `dapperpowers:implementer`** dispatched with the complete findings list as its brief (never one fixer per finding). That agent commits its fixes; apply the **Fix re-check** before closing the wave.
 4. **Terminal state:** report what shipped and offer the final gate:
 
@@ -76,4 +87,5 @@ After any fix commit — per-task (step 6) or branch-review fix wave — and bef
 - Pass a model override, or paste session history into a dispatch.
 - Pre-judge a reviewer's findings, or skip the re-review after a fix.
 - Move to the next task with an open Critical/Important finding.
+- Fire an escalation on anything but the three objective triggers, or run an oracle pass on more than its compiled ~50k-token dossier.
 - Use `git add -A`/`git add .` for the plan-file commit — stage it by path.
