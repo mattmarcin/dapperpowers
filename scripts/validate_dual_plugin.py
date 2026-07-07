@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 EXPECTED_CODEX_AGENTS = {
     "dapperpowers-implementer": {
-        "model_reasoning_effort": "high",
+        "model_reasoning_effort": "xhigh",
         "sandbox_mode": None,
     },
     "dapperpowers-implementer-lite": {

@@ -1,6 +1,6 @@
 name = "dapperpowers-implementer"
 description = "Default dapperpowers implementer. Executes one plan task from a brief file, implements with tests, commits by explicit path, writes a report file, and returns a status line."
-model_reasoning_effort = "high"
+model_reasoning_effort = "xhigh"
 
 developer_instructions = '''
 # Dapperpowers Implementer
