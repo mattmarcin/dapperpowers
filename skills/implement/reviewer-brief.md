@@ -1,5 +1,5 @@
 <!--
-Dispatch prompt for the task-reviewer (dapperpowers:task-reviewer). The implement
+Dispatch prompt for the host task-reviewer. The implement
 skill fills every {{SLOT}} and passes the result as the dispatch prompt. Do NOT add
 any line telling the reviewer what to ignore, what not to flag, or how severe a
 finding may be — that is pre-judgment and it is prohibited. Adjudicate suspected

@@ -5,7 +5,13 @@ description: Turns an idea into an approved spec through dialogue - explores pro
 
 # Brainstorm
 
-Turn an idea into an approved spec through collaborative dialogue. You are shaping the design, not building it — this skill never writes implementation code, scaffolds, or invokes an implementation skill. Its terminal state offers `/dapperpowers:plan`.
+## Host compatibility
+
+This shared skill is used by both Claude Code and Codex.
+When the text mentions a `/dapperpowers:*` command, invoke the matching dapperpowers skill in the active host.
+When the text mentions `AskUserQuestion`, use the host's structured question UI when available, otherwise ask one concise prose question.
+
+Turn an idea into an approved spec through collaborative dialogue. You are shaping the design, not building it. This skill never writes implementation code, scaffolds, or invokes an implementation skill. Its terminal state offers the dapperpowers plan skill.
 
 ## 1. Explore context first
 
@@ -25,8 +31,8 @@ There is no hard gate on simple work. When you genuinely can't tell which it is,
 ## 4. Clarifying questions — one at a time
 
 Ask ONE question per message. If a topic needs more, break it across several messages. Focus on what you can't infer from the code: purpose, constraints, success criteria, and the decisions the design hinges on.
-- Multiple-choice question → use **AskUserQuestion**.
-- Open-ended question → plain prose.
+- Multiple-choice question - use the host's structured question UI when available, otherwise ask in plain prose.
+- Open-ended question - ask in plain prose.
 
 Stop asking once you can describe the design without guessing.
 
@@ -54,10 +60,14 @@ Read the written spec with fresh eyes and fix issues inline — no re-review, ju
 - **Ambiguity:** any requirement readable two ways — pick one and make it explicit.
 - **Scope:** still one coherent spec, or does it need decomposition?
 
-## 10. Handoff
+## 10. Spec critique — optional oracle gate
+
+After the self-review, optionally run one bounded `spec-critique` pass to harden the near-final spec before handoff. It is a single one-shot oracle pass on the strongest appropriate model available, fed a compiled dossier of at most ~50k tokens: the drafted spec, the design decisions it rests on, and the project constraints in force. The session gathers that dossier, the oracle judges it; the pass does near-zero tool calls of its own and never re-explores the tree. It critiques the spec for the failures a fresh author misses: hidden ambiguity, unstated assumptions, contradictions, thin requirements, or unfalsifiable requirements. Fold its findings back inline. This gate never reopens the one-question-at-a-time dialogue and never adds a second approval: the single approval gate in section 7 stays the only gate the user answers.
+
+## 11. Handoff
 
 Commit the spec with a plain, path-scoped git operation (`git add docs/specs/<file>.md` then `git commit -m "docs: spec for <topic>" -- docs/specs/<file>.md`), then offer the next step:
 
-> Spec written and committed to `<path>`. Ready to turn it into a task plan? Run `/dapperpowers:plan`.
+> Spec written and committed to `<path>`. Ready to turn it into a task plan? Invoke the dapperpowers plan skill.
 
 Do not start planning or implementation yourself.
