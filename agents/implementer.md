@@ -2,7 +2,7 @@
 name: implementer
 description: Default dapperpowers implementer. Executes one plan task from a brief file - implements with tests, commits incrementally by path, writes a report file, returns a status line. Dispatched by the implement skill; not for direct use.
 model: opus
-effort: high
+effort: xhigh
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
