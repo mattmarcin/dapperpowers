@@ -1,4 +1,4 @@
-# Spec: ship skill - the terminal gate (v0.5.0)
+# Spec: ship skill and worktree-default implementers (v0.6.0)
 
 **Date:** 2026-07-06
 **Context:** dapperpowers ends today at verify: the branch is implemented, reviewed, and evidence-verified, but pushing, opening the PR, and shepherding CI are unstructured.
@@ -8,6 +8,7 @@ This spec builds on the dual-host packaging (shared `skills/`, `.claude-plugin` 
 ## Goal
 
 Add `/dapperpowers:ship`, the terminal gate of the flow (brainstorm -> plan -> implement -> verify -> ship): it takes a verified feature branch and guarantees nothing reaches origin until rebase, deterministic checks, a fresh-context review of committed history, and finding triage are all green, then pushes, opens the PR with a generated summary, and watches CI with bounded auto-fix rounds - working identically from Claude Code and Codex sessions.
+The same release makes disposable worktrees the default working surface for every dapperpowers implementer, in ship's fix waves and in the implement skill's per-task loop alike: agents never write to the user's main working tree, and every worktree is cleaned up after its commits merge back.
 
 ## Requirements
 
@@ -63,7 +64,11 @@ The skill states the cost rationale in one line: the codex default rides the Cod
 
 8. **Triage and fix waves.**
 Adjudicate findings by the implement skill's four rules (evidence-proven -> accept; contradicts spec/plan text -> user decides; stylistic -> codebase convention governs; nothing accepted or dismissed without evidence).
-Accepted auto-fix findings and failed deterministic checks route to **one fresh implementer fix wave per round** (resolved through the host compatibility table, like implement's branch-review fix wave), committing on the branch in the main working tree - never fixed ad hoc by the orchestrating session.
+Accepted auto-fix findings and failed deterministic checks route to **one fresh implementer fix wave per round** (resolved through the host compatibility table, like implement's branch-review fix wave) - never fixed ad hoc by the orchestrating session.
+Every fix wave runs in its own disposable worktree on a temporary branch: create it with `git worktree add -b ship/fix-<N> <scratchpad>/ship-fix-<N> <branch>` (N increments once per wave across the whole run, all phases sharing the counter), the fix implementer's brief names that worktree as its working directory, and its commits land on `ship/fix-<N>` only.
+After the wave passes the fix re-check, merge it back from the main working tree with `git merge --ff-only ship/fix-<N>`, then clean up with `git worktree remove <scratchpad>/ship-fix-<N>` and `git branch -d ship/fix-<N>` - worktrees are always cleaned up after merging, and a failed `--ff-only` merge stops and reports.
+No dispatched agent ever writes to the user's main working tree.
+The implement skill's micro-fix exception (v0.5.0) applies unchanged in ship: the orchestrating session may commit a bounded mechanical micro-fix directly on the branch - its criteria, evidence bar, and no-self-iteration rule verbatim from the implement skill - recorded in the run file, and during CI rounds such a commit still carries the `Ship-Ci-Round: <N>` trailer.
 Apply implement's fix re-check after every wave, refresh the worktree by removing and re-creating it at the new HEAD, then re-run: **every fix wave re-runs the deterministic checks first**, then the step that produced the findings - a review fix that breaks a previously green test must be caught before re-review.
 Ask-user findings are presented to the user with the reviewer's evidence; decisions are recorded in the run file (req. 11).
 Bound: at most 2 re-review rounds after the initial review; if the verdict is still **Needs work**, stop and report - the user is ship's escalation, and the implement skill's escalation valve triggers are not extended.
@@ -87,7 +92,8 @@ When all checks are green, emit the terminal report: PR URL, rounds used per pha
 Ship keeps no persistent ledger; on every start it re-derives its position from positive evidence.
 An open PR whose head matches the local branch tip means skip to CI watch - the pre-push gate demonstrably ran before that push.
 Any other pushed state (pushed but no open PR, local tip differs from remote, or the branch was pushed outside ship) does NOT skip the gate: re-run the full pre-push pipeline on the current committed history, then push the delta as normal commits.
-A stale ship worktree (`git worktree list`) is removed and recreated.
+A stale ship review worktree (`git worktree list`) is removed and recreated.
+A stale `ship/fix-*` worktree or unmerged `ship/fix-*` branch found on start is surfaced to the user before removal, never silently deleted - it may hold unmerged work.
 CI fix-round counters recover by counting `Ship-Ci-Round:` trailers in the branch history since PR creation.
 Only in-flight triage decisions live in a scratchpad run file; if it is lost, the affected findings are re-presented to the user.
 
@@ -96,7 +102,17 @@ Only in-flight triage decisions live in a scratchpad run file; if it is lost, th
 `.codex/agents/dapperpowers-ship-reviewer.toml` (optional adapter): `model_reasoning_effort = "xhigh"`, `sandbox_mode = "read-only"`, `developer_instructions` carrying the same contract.
 Both defer per-run specifics to the rendered brief file, like the existing reviewer agents.
 
-13. **Flow integration.**
+13. **Worktree-default implementers (implement skill).**
+Every dispatched implementer in the implement skill works in a disposable worktree, never the user's main working tree; the micro-fix exception stays orchestrator-direct and is unaffected.
+Per task N, at dispatch: `git worktree add -b dapper/task-<N> <scratchpad>/dapper-task-<N> <feature-branch>`; the rendered implementer brief names that worktree path as the working directory; the implementer's commits land on `dapper/task-<N>` only.
+BASE remains the feature-branch tip at dispatch; the task reviewer's diff file is built from `BASE..HEAD` of `dapper/task-<N>`.
+Fix continuations reuse the same worktree and temp branch.
+Once both review verdicts are clean, merge from the main working tree with `git merge --ff-only dapper/task-<N>`, remove the worktree, delete the temp branch, and only then commit the plan checkbox - so the feature branch never advances while a task worktree is open, except by the merge itself; a failed `--ff-only` merge stops and reports.
+The branch-review fix wave follows the same recipe with branch `dapper/fix-branch`.
+Recovery: a stale `dapper/*` worktree or unmerged temp branch found on start is surfaced to the user before removal, never silently deleted - it may hold unmerged work.
+`skills/implement/implementer-brief.md` gains a `{{WORKTREE_PATH}}` working-directory line that the rendering step fills.
+
+14. **Flow integration.**
 The verify skill's terminal state offers ship: after all evidence passes, it suggests running the dapperpowers ship skill instead of ending at "open a PR" unaided.
 The README gains a ship row in the flow table and ship entries in the Compatibility section (including the optional TOML adapter note).
 `scripts/validate_dual_plugin.py` passes with the new skill and agents in place.
@@ -117,6 +133,9 @@ Ship does not re-prove the feature; verify owns evidence that the feature works,
 - CI fix-round commit trailer, exact: `Ship-Ci-Round: <N>`.
 - "A PR exists" everywhere means an open PR: `gh pr list --state open --head <branch>`.
 - Review verdicts, exact strings: `Ship`, `Needs work`; finding classes, exact strings: `auto-fix`, `ask-user`.
-- Worktree creation, exact: `git worktree add --detach <scratchpad>/ship-<branch> <branch>`.
+- Review worktree creation, exact: `git worktree add --detach <scratchpad>/ship-<branch> <branch>`.
+- Ship fix-wave worktree, exact: `git worktree add -b ship/fix-<N> <scratchpad>/ship-fix-<N> <branch>`; merge back, exact: `git merge --ff-only ship/fix-<N>`; cleanup after merging, exact: `git worktree remove <scratchpad>/ship-fix-<N>` then `git branch -d ship/fix-<N>`.
+- Implement task worktree, exact: `git worktree add -b dapper/task-<N> <scratchpad>/dapper-task-<N> <feature-branch>`; merged only after both review verdicts are clean with `git merge --ff-only dapper/task-<N>`; worktree and temp branch removed after merging.
+- No dispatched agent ever writes to the user's main working tree; every worktree is cleaned up after its commits merge.
 - Never force-push; never rebase after a PR exists; never commit the user's uncommitted work.
 - The skill, brief, and agent files follow existing repo conventions: sentence-per-line markdown, plain dash `-` (never an em dash), host-compatibility table in the skill header area.
