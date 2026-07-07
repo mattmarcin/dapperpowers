@@ -5,6 +5,13 @@ description: Systematic debugging for when a test fails unexpectedly, a bug resi
 
 # Debug
 
+## Host compatibility
+
+This shared skill is used by both Claude Code and Codex.
+When escalation is needed, route the distilled dossier to the host's dapperpowers escalation arbiter.
+Claude uses `dapperpowers:escalation-arbiter`.
+Codex prefers `dapperpowers-escalation-arbiter` when that project agent is available, otherwise use a built-in default agent with the distilled dossier.
+
 A failing test is data, not an emergency. The instinct under failure — especially when a fix is not obvious — is to change the line the error points at and re-run. That patches symptoms, breeds new bugs, and burns the session. Slow down by one step: understand the failure before you touch it. Systematic debugging is faster than guess-and-check, not slower.
 
 ## The Iron Law
@@ -33,7 +40,7 @@ Count your attempts. Three fixes that each failed — or each moved the failure 
 
 **In a subagent, return BLOCKED — don't thrash.** Hand back what you established: the failure, the hypotheses you ruled out and how, the diffs you tried and their results. What you learned is worth more to the orchestrator than a fourth guess committed blind.
 
-That BLOCKED is also a signal upward. A subagent reaching this three-strikes state is one of the orchestrator's three escalation triggers — alongside a task twice-returned BLOCKED and a reviewer/implementer deadlock on spec interpretation — and routes the distilled failure history, reduced to its falsified hypotheses, to the `dapperpowers:escalation-arbiter` oracle pass. You do not fire that valve from here: you return BLOCKED cleanly and let the loop escalate.
+That BLOCKED is also a signal upward. A subagent reaching this three-strikes state is one of the orchestrator's three escalation triggers, alongside a task twice-returned BLOCKED and a reviewer/implementer deadlock on spec interpretation. Route the distilled failure history, reduced to its falsified hypotheses, to the host's dapperpowers escalation arbiter. You do not fire that valve from here: you return BLOCKED cleanly and let the loop escalate.
 
 ## Red flags — stop and return to the hypothesis
 

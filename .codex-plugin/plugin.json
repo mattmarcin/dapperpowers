@@ -1,0 +1,39 @@
+{
+  "name": "dapperpowers",
+  "version": "0.4.3",
+  "description": "Distilled brainstorm to plan to implement to verify development flow for Claude Code and Codex.",
+  "author": {
+    "name": "Matt Marcin",
+    "email": "m@mattmarcin.com",
+    "url": "https://github.com/mattmarcin"
+  },
+  "homepage": "https://github.com/mattmarcin/dapperpowers",
+  "repository": "https://github.com/mattmarcin/dapperpowers",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "orchestration",
+    "subagents",
+    "planning",
+    "code-review"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "dapperpowers",
+    "shortDescription": "Structured brainstorm, plan, implement, and verify workflow.",
+    "longDescription": "dapperpowers packages a disciplined development workflow around scoped specs, executable plans, delegated implementation, review gates, and evidence-backed verification.",
+    "developerName": "Matt Marcin",
+    "category": "Engineering",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/mattmarcin/dapperpowers",
+    "defaultPrompt": [
+      "Use dapperpowers to plan this feature",
+      "Use dapperpowers to implement this plan",
+      "Use dapperpowers to verify this branch"
+    ],
+    "brandColor": "#2563EB"
+  }
+}

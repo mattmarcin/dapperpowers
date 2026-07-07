@@ -8,12 +8,13 @@
   "plugins": [
     {
       "name": "dapperpowers",
-      "description": "Distilled brainstorm → plan → implement → verify development flow with subagent orchestration",
-      "version": "0.4.0",
+      "description": "Distilled brainstorm to plan to implement to verify development flow with subagent orchestration",
+      "version": "0.4.3",
       "source": "./",
       "author": {
         "name": "Matt Marcin",
-        "email": "m@mattmarcin.com"
+        "email": "m@mattmarcin.com",
+        "url": "https://github.com/mattmarcin"
       }
     }
   ]

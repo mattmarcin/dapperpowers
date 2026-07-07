@@ -5,11 +5,19 @@ description: Turns an approved spec into an executable task plan - a header with
 
 # Plan
 
-Turn an approved spec into a task plan a fresh implementer subagent can execute without making design decisions. The spec says *what*; the plan says *who builds what, in what order, verified how* — and never contains implementation code. Its terminal state offers `/dapperpowers:implement`.
+## Host compatibility
+
+This shared skill is used by both Claude Code and Codex.
+When the text mentions a `/dapperpowers:*` command, invoke the matching dapperpowers skill in the active host.
+Agent tier names in plans are portable labels.
+Claude resolves them through `agents/*.md`.
+Codex prefers `.codex/agents/*.toml` when those project agents are available, and otherwise falls back to built-in agents with rendered briefs.
+
+Turn an approved spec into a task plan a fresh implementer agent can execute without making design decisions. The spec says *what*; the plan says *who builds what, in what order, verified how*, and never contains implementation code. Its terminal state offers the dapperpowers implement skill.
 
 ## Input
 
-Work from the approved spec in `docs/specs/`. If no spec exists, send the user to `/dapperpowers:brainstorm` first — don't invent requirements. Read the spec in full before drafting.
+Work from the approved spec in `docs/specs/`. If no spec exists, send the user to the dapperpowers brainstorm skill first. Do not invent requirements. Read the spec in full before drafting.
 
 ## Document header
 
@@ -30,9 +38,9 @@ Fold setup, configuration, scaffolding, and documentation into the task whose de
 ## Agent tiers
 
 Tag every task with an `Agent:` field. You assign the tier because you know each task's complexity best.
-- `implementer` — **the default.** Opus, high effort. Anything requiring judgment.
-- `implementer-lite` — Sonnet, medium effort. **Mechanical work only**: renames, migrations, boilerplate with exact specs. Sonnet's extra turns erase its token discount on judgment work, so don't reach for it to save money.
-- `codex` — external adapter, Phase 2. Reserve unless the user directs it.
+- `implementer` - the default. Use for anything requiring judgment.
+- `implementer-lite` - mechanical work only: renames, migrations, and boilerplate with exact specs.
+- `codex` - external adapter, Phase 2. Reserve unless the user directs it.
 
 There is no haiku tier. If a task would need more judgment than `implementer` gives, the design decision belongs back in this plan — resolve it now; don't defer it to the implementer.
 
@@ -77,12 +85,12 @@ After drafting the whole plan, re-read the spec with fresh eyes and fix issues i
 
 ## Plan review — optional oracle point
 
-After the self-review, optionally run one bounded `plan-review` pass over the drafted plan and any genuine architecture forks it leaves open — a fork being a real design branch the plan could take two ways, not a choice already settled. It is a single one-shot oracle pass — run it on Fable if available, otherwise the session model at high effort — fed a compiled dossier of at most ~50k tokens: the plan, the spec's goal and constraints, and the competing options at each fork. The session gathers that dossier, the oracle judges it; the pass does near-zero tool calls of its own and never re-explores the tree. It pressure-tests the task boundaries, the interface seams between tasks, and each fork's trade-offs, and you fold its findings back inline — resolving forks into the plan, never deferring a design decision to an implementer.
+After the self-review, optionally run one bounded `plan-review` pass over the drafted plan and any genuine architecture forks it leaves open. A fork is a real design branch the plan could take two ways, not a choice already settled. It is a single one-shot oracle pass on the strongest appropriate model available, fed a compiled dossier of at most ~50k tokens: the plan, the spec's goal and constraints, and the competing options at each fork. The session gathers that dossier, the oracle judges it; the pass does near-zero tool calls of its own and never re-explores the tree. It pressure-tests the task boundaries, the interfaces between tasks, and each fork's trade-offs. Fold its findings back inline by resolving forks into the plan, never by deferring a design decision to an implementer.
 
 ## Handoff
 
 Write the plan to `docs/plans/YYYY-MM-DD-<topic>.md` (a user's location preference overrides this), commit it with a plain, path-scoped git operation (`git add docs/plans/<file>.md` then `git commit -m "docs: plan for <topic>" -- docs/plans/<file>.md`), then offer:
 
-> Plan written and committed to `<path>` with N tasks. Ready to build? Run `/dapperpowers:implement`.
+> Plan written and committed to `<path>` with N tasks. Ready to build? Invoke the dapperpowers implement skill.
 
 Do not start implementation yourself.

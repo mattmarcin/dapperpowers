@@ -1,56 +1,144 @@
 # dapperpowers
 
-A distilled **brainstorm → plan → implement → verify** development flow for Claude Code, derived from the superpowers plugin but roughly one-third the process weight. Opus 4.8 orchestrates and adjudicates; fresh Opus subagents implement and review each task; a fresh subagent reviews the whole branch at xhigh at the end.
+dapperpowers is a distilled **brainstorm -> plan -> implement -> verify** development flow for Claude Code and Codex.
+It is derived from the superpowers plugin, but keeps the process lighter and more explicit.
+The shared skills define the workflow, while each host gets its own thin packaging and agent adapter.
 
-**Status:** v0.4.0, under active development — interfaces and skill names may still change.
+**Status:** v0.4.3, under active development.
+Interfaces and skill names may still change.
+
+## Compatibility
+
+The `skills/` directory is the shared source of truth.
+Claude Code loads the shared skills through `.claude-plugin/plugin.json` and the Claude agent definitions in `agents/*.md`.
+Codex loads the shared skills through `.codex-plugin/plugin.json`.
+The `.codex/agents/*.toml` files are optional project-scoped adapters for this repo or for projects that copy them in.
+Codex plugin installs should still work without those custom agents because the implement skill can fall back to built-in Codex agents with the rendered role briefs.
+Full read-only sandbox enforcement for Codex reviewer roles requires the optional `.codex/agents/*.toml` adapters.
+Without those adapters, the fallback reviewers are instructed to stay read-only by prompt.
+
+The agent tier names in plans are portable labels.
+Claude resolves `implementer`, `implementer-lite`, `task-reviewer`, `branch-reviewer`, and `escalation-arbiter` through `agents/*.md`.
+Codex prefers `dapperpowers-implementer`, `dapperpowers-implementer-lite`, `dapperpowers-task-reviewer`, `dapperpowers-branch-reviewer`, and `dapperpowers-escalation-arbiter` when those project agents are available.
+When they are not available, Codex should dispatch built-in agents with the same rendered brief and role contract.
 
 ## Orchestrator
 
-The rule: **run the recurring orchestrating session on subscription-included Opus 4.8 by default at high effort, and reach for Fable - or the strongest metered model you have - only as bounded one-shot oracle passes fed a compiled dossier.** Opus holds the loop; Fable is the oracle you consult, not the seat you run the whole session from. Fable now lives outside the subscription as metered extra usage, and even a short oracle pass pays metered cache-read on the dossier it is handed, so each pass earns its keep by being bounded and self-contained rather than left resident. The plugin's agent definitions set the models of *dispatched* subagents, but brainstorming, planning, orchestration, and adjudication of review findings all happen in the main session, whose model the plugin cannot set. Explicit instructions — the adjudication rubric, the fix re-check, the implementer self-checks — carry the judgment this layer depends on; a weaker session still runs the pipeline, with less headroom.
+The recurring orchestration session should run on the strongest subscription or default coding model you normally use.
+Reach for stronger or metered models only as bounded oracle passes fed a compiled dossier.
+The loop holder owns brainstorming, planning, adjudication, and fix re-checks.
+Oracle passes judge a focused dossier and return, rather than remaining resident in the main loop.
 
-The Opus loop keeps an escalation valve: when a decision is genuinely too hard for the session floor, escalate it to a bounded oracle pass on the strongest model available instead of grinding on it in-loop. The whole-branch review inherits your session model at xhigh effort. To run it - or any oracle pass - on a different model than your session, pin `model:` (and `effort:` if needed) in the relevant `agents/*.md` frontmatter, or simply run that pass on a Fable session; the split is Opus-loop by default, Fable-oracle on demand.
+Claude agent frontmatter can pin model and effort for dispatched agents.
+Codex custom agents inherit the active session model unless their TOML sets a model.
+The Codex adapter sets reasoning effort for each role and leaves model choice to the active Codex environment.
 
 ## Requirements
 
-Claude Code CLI 2.1.x or later.
+Claude Code CLI 2.1.x or later for Claude usage.
+Codex with plugin support for Codex usage.
 
-## Install
+## Install In Claude
 
 From GitHub:
 
-```
+```bash
 claude plugin marketplace add mattmarcin/dapperpowers
 claude plugin install dapperpowers@dapperpowers-dev
 ```
 
 From a local checkout:
 
-```
+```bash
 claude plugin marketplace add <path-to-this-repo>
 claude plugin install dapperpowers@dapperpowers-dev
 ```
 
-## The flow
+Update an installed Claude copy:
+
+```bash
+claude plugin update dapperpowers
+```
+
+## Install In Codex
+
+From a local checkout:
+
+```bash
+codex plugin marketplace add <path-to-this-repo>
+codex plugin add dapperpowers@dapperpowers-dev
+```
+
+From a Git marketplace:
+
+```bash
+codex plugin marketplace add mattmarcin/dapperpowers
+codex plugin add dapperpowers@dapperpowers-dev
+```
+
+Refresh a Git-backed Codex marketplace:
+
+```bash
+codex plugin marketplace upgrade dapperpowers-dev
+codex plugin add dapperpowers@dapperpowers-dev
+```
+
+For a local checkout, pull or edit the repo, bump the synchronized plugin version or apply a Codex cachebuster during local iteration, then reinstall from the local marketplace:
+
+```bash
+codex plugin add dapperpowers@dapperpowers-dev
+```
+
+Start a new Codex thread after reinstalling so new plugin metadata, skills, and agent files are picked up.
+Restart Claude after `claude plugin update` because Claude applies plugin updates on restart.
+
+## The Flow
 
 | Skill | What it does |
 |---|---|
-| `/dapperpowers:brainstorm` | Idea → approved spec through one-question-at-a-time dialogue, 2–3 approaches with a recommendation, one approval gate. Writes `docs/specs/YYYY-MM-DD-<topic>.md`. |
-| `/dapperpowers:plan` | Spec → executable plan: Global Constraints header + 3–6 large task blocks (files, interfaces, acceptance criteria, tests to cover, agent tier). Writes `docs/plans/YYYY-MM-DD-<topic>.md`. |
-| `/dapperpowers:implement` | Orchestrates execution: fresh Opus implementer per task, fresh Opus reviewer per task (spec compliance + code quality), fixes via continuation of the same implementer, plan checkboxes as the committed progress ledger, fresh whole-branch review at xhigh at the end. |
-| `/dapperpowers:verify` | Evidence before claims: line-by-line spec checklist with fresh command output, end-to-end exercise of the feature, red-green regression checks. |
-| `/dapperpowers:debug` | Systematic debugging when a test fails unexpectedly or a fix won't hold: falsifiable hypothesis before editing, trace to the origin not the symptom, one change at a time, red-green verification, escalate after three failed fixes. Invoked by implementers on unexpected failure. |
+| `brainstorm` | Turns an idea into an approved spec through one-question-at-a-time dialogue, 2-3 approaches with a recommendation, and one approval gate. |
+| `plan` | Turns a spec into an executable plan with global constraints, 3-6 task blocks, interfaces, acceptance criteria, tests, verify commands, and agent tiers. |
+| `implement` | Orchestrates execution with a fresh implementer and reviewer per task, fixes via continuation when supported, committed plan checkboxes as the ledger, and one whole-branch review at the end. |
+| `verify` | Requires fresh evidence before claims, including a spec checklist, command output, end-to-end exercise, red-green regression checks, and diff checks for delegated work. |
+| `debug` | Applies systematic debugging when a test fails unexpectedly or a fix does not hold. |
 
-## Design principles
+## Design Principles
 
-- **Few large tasks.** A task is the smallest independently-verifiable deliverable and the largest unit an implementer can finish without context degrading (~2–10 files, own test surface). Typical feature: 3–6 tasks, not 15.
-- **Spec-level plans.** Plans carry acceptance criteria and interfaces, never implementation code — Opus implementers work from specs.
-- **Fixes continue the implementer.** Reviewer findings go back to the same subagent with its context intact, not to a cold fix agent.
-- **Never on main.** Implementation runs on a feature branch; the branch review diffs against the recorded merge-base.
-- **Opus loop, Fable oracle.** The recurring session runs on subscription Opus; the strongest metered model is consulted only as bounded one-shot oracle passes, with an escalation valve for decisions too hard for the session floor.
+- **Few large tasks.** A task is the smallest independently-verifiable deliverable and the largest unit an implementer can finish without context degrading.
+- **Spec-level plans.** Plans carry acceptance criteria and interfaces, never implementation code.
+- **Fixes continue the implementer when possible.** If the host cannot continue the same agent, the fix agent gets the original brief, report, diff, and accepted findings.
+- **Never on main.** Implementation runs on a feature branch, and the branch review diffs against the recorded merge-base.
+- **Bounded oracle passes.** The strongest available model is consulted only for focused decisions backed by a compiled dossier.
 - **Evidence before claims.** No completion claim without fresh verification output.
 
-Full design rationale and build history: [PLAN.md](PLAN.md).
+## Validation
+
+Run the dual-package consistency check:
+
+```bash
+python scripts/validate_dual_plugin.py
+```
+
+Validate the Claude plugin:
+
+```bash
+claude plugin validate .
+```
+
+Validate the Codex plugin shape:
+
+```bash
+python <codex-plugin-creator-skill>/scripts/validate_plugin.py .
+```
+
+List the Codex marketplace entry:
+
+```bash
+codex plugin list --marketplace dapperpowers-dev --available --json
+```
+
+Full design rationale and build history live in [PLAN.md](PLAN.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).
